@@ -3,6 +3,9 @@
   "private": true,
   "type": "module",
   "description": "Fantasy basketball waiver decisions based on starts that fit your lineup.",
+  "license": "MIT",
+  "homepage": "https://walidabualafia.github.io/halfcourt/",
+  "repository": "github:walidabualafia/halfcourt",
   "engines": {
     "node": ">=26"
   },

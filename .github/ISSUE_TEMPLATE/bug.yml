@@ -1,0 +1,34 @@
+name: Bug report
+description: Something is broken or gives a wrong answer
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please leave out ESPN cookies, league IDs and real team names. This issue is public.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Include what you expected instead, and the steps to see it.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where?
+      options: [Demo, League dashboard, ESPN sync or setup, Backtest, Deployment, Something else]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: A release tag, or the output of git rev-parse --short HEAD
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Check for private details before pasting.
+      render: text

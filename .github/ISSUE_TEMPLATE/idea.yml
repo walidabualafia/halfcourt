@@ -1,0 +1,20 @@
+name: Idea
+description: Suggest a feature or a better forecast
+labels: [enhancement]
+body:
+  - type: textarea
+    id: decision
+    attributes:
+      label: What decision would this help you make?
+      placeholder: On Sundays I can't tell whether to save my last add for the next matchup.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to see?
+  - type: textarea
+    id: evidence
+    attributes:
+      label: For forecasts, how could we test it?
+      description: It must use only information available before the game.

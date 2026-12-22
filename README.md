@@ -1,81 +1,125 @@
-# Halfcourt
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg" />
+    <img src="assets/banner-light.svg" alt="Halfcourt. Which pickup actually fits?" width="100%" />
+  </picture>
+</p>
 
-A fantasy basketball waiver planner for head-to-head points leagues. Compare a player on your roster with free agents over the coming week. Count only the games that fit in your last utility slot.
+<p align="center">
+  <a href="https://github.com/walidabualafia/halfcourt/actions/workflows/check.yml"><img src="https://github.com/walidabualafia/halfcourt/actions/workflows/check.yml/badge.svg?branch=main" alt="Check status" /></a>
+  <a href="https://github.com/walidabualafia/halfcourt/tags"><img src="https://img.shields.io/github/v/tag/walidabualafia/halfcourt?label=version&color=791c39" alt="Latest version" /></a>
+  <a href="package.json"><img src="https://img.shields.io/badge/npm_dependencies-0-12664a" alt="Zero npm dependencies" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-5c606b" alt="MIT license" /></a>
+</p>
 
-![Halfcourt showing the projected weekly gain from a waiver move](assets/waivers.png)
+<p align="center">
+  <a href="https://walidabualafia.github.io/halfcourt/"><b>Live demo</b></a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="ESPN.md">Connect ESPN</a> ·
+  <a href="OPERATIONS.md">Self-host</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
 
-## Try a decision
+A better player doesn't help if they play on nights when your lineup is already full. Halfcourt syncs your ESPN fantasy basketball league, works out your best lineup for each day, and ranks free agents by the points they would **actually add**.
 
-With Node.js 26 and Make installed, run `make dev` and open [localhost on port 8080](http://127.0.0.1:8080). The application has no npm dependencies. Run `make test` to check the scoring engine and API.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/planner-dark.png" />
+  <img src="assets/planner-light.png" alt="The waiver planner ranking free agents by net fantasy points, with minutes gained from injured teammates" />
+</picture>
 
-1. In the example, Cam Spencer has two usable starts at 26.4 points each. Toumani Camara has three at 24. The extra start is worth a net 19.2 points.
-2. Open Friday's utility slot, or switch Spencer to the 34-minute role. The recommendation changes to keeping him.
-3. Edit the JSON under **Edit projections and game days** to compare your own players. Changes stay in memory until refresh. Applying a custom scenario replaces the sample role buttons with your own minutes.
+<p align="center"><sub>Sample league with fictional players.</sub></p>
 
-The example is synthetic. No league logins, live NBA data or transactions are involved. Projections are inputs to this version, and the result is a points comparison with all other starters held fixed.
+## What it does
 
-## Sync an ESPN basketball league
+- **Counts usable starts.** Solves the daily lineup across every eligible position, so a crowded Wednesday counts for what it's worth.
+- **Sees opportunity.** Estimates the minutes a player gains when regular teammates are out, and names who is missing.
+- **Keeps score of itself.** Locks forecasts before tipoff, then grades them against final box scores.
+- **Shows its evidence.** `make backtest` replays the season using only what was known on each day.
+- **Stays private.** Runs on your hardware, only reads from ESPN and never makes a move for you.
+- **Stays small.** Plain JavaScript on Node.js with built-in SQLite. No npm packages, no build step.
 
-Run `make espn` with Node.js 26, Python 3 and Make on a trusted Mac or Linux host. Follow the prompts, then open [your league](http://127.0.0.1:8080/league). The server reads the league at startup and every 30 minutes. Inspect each roster, injury flags, standings, current matchup and league rules. The waiver planner on `/league` ranks pickups for your selected roster spot over the next seven full days. It uses historical averages and your league’s starting slots. The demo at `/` still uses separate projections.
+## Quick start
 
-The Jetson deployment also records a forecast for each player before tipoff and scores it against the final box score. The Mac is for development only and keeps no history. See [Forecast history](ESPN.md#forecast-history).
-
-Run `make backtest` to see which average has predicted this season's games best. See [Backtest the averages](ESPN.md#backtest-the-averages).
-
-Read the [private league and Jetson setup](ESPN.md) before supplying any session credentials. The integration is optional. The public demo has no access to it.
-
-## Architecture
-
-```mermaid
-flowchart TD
-    S[Shared scoring module] --> P[GitHub Pages demo]
-    S --> A[Node HTTP API]
-    A --> T[Tests on pull requests]
-    T --> R[Version tag]
-    R --> I[AMD64 and ARM64 image in GHCR]
-    I --> D[Release digest in Git]
-    D --> M[Ansible on the operator laptop]
-    M --> J[Docker Compose on Jetson]
-```
-
-| Path | Responsibility |
-| --- | --- |
-| [docs/engine.js](docs/engine.js) | Validate a week, score each candidate, keep the incumbent on ties |
-| [docs/](docs/) | Static demo with relative asset paths for GitHub Pages |
-| [espn/](espn/) | Read ESPN basketball data, keep a filtered snapshot in memory and record forecast history |
-| [ui/](ui/) | Local league dashboard, outside the public Pages directory |
-| [server.js](server.js) | Serve the planner, health endpoint and JSON API |
-| [test/](test/) | API contract, bad inputs, 128 weekly schedules × two rotation scenarios |
-| [infra/](infra/) | SSH inventory, Docker preflight, Compose template, rollout and recovery |
-| [.github/workflows/](.github/workflows/) | GitHub-hosted checks and tagged container releases |
-
-The browser and the API import the same pure JavaScript module. The Pages demo can run without contacting your home network. The Jetson serves a private copy and offers an API for local data pipelines. Both use the CPU. A GPU can be added later for model inference if benchmarks justify it.
-
-## API
-
-Start the server, then run the following from another terminal in the project root.
+Try the [live demo](https://walidabualafia.github.io/halfcourt/), or run it with [Node.js](https://nodejs.org) 26 and Make:
 
 ```bash
-curl -fsS http://127.0.0.1:8080/healthz
-curl -fsS --json @docs/example.json http://127.0.0.1:8080/api/evaluate
+git clone https://github.com/walidabualafia/halfcourt.git
+cd halfcourt
+make dev
 ```
 
-The first entry in `players` is the player being considered for a drop. Each other entry is a possible replacement for the entire week. Days are zero-indexed from Monday through Sunday. The `open` list describes availability after removing this slot's player. The starting `margin` is your projection minus the opponent's projection before adding this slot. Each game is rounded to the nearest tenth. A tie preserves the move, then respects the order of alternatives.
+Prefer Docker? This runs the same demo:
 
-The server accepts up to 64 KiB of JSON. It has no login, persistence, analytics beacons or third-party scripts. Keep it private. Never put a league cookie, real roster export or API token under `docs/`.
+```bash
+docker run --rm -p 127.0.0.1:8080:8080 ghcr.io/walidabualafia/halfcourt:v0.3.0
+```
 
-## Development
+Open <http://127.0.0.1:8080>. To use your own league, public or private, run this from the clone:
 
-- Create a feature branch. Run `make dev` and refresh the browser after UI changes.
-- Add a regression test next to the behavior you change. Run `make test`.
-- Open a pull request. Checks also run on pushes to main. If enabled, Pages follows the docs directory on main.
-- Tag reviewed releases only. A passing release publishes an image to GHCR. An operator promotes an exact digest through Ansible.
+```bash
+make espn
+```
 
-See [Setup and operations](OPERATIONS.md) for the first push, Pages setup, release process and rollback.
+The setup asks for your team URL, then serves your dashboard at <http://127.0.0.1:8080/league>. Private leagues need two ESPN session cookies, which stay on your machine. Read [Connect ESPN](ESPN.md) first.
 
-## Next milestones
+## Does it work?
 
-1. **Availability modeling** — Estimate minutes and return dates, and model waiver clearance and transaction timing.
-2. **Projection models** — Beat the recorded averages on minutes and fantasy points, using only what was known before tipoff.
-3. **Roster optimization** — Model multiple eligible positions and acquisition limits, then replay past decisions with the information available at lock.
-4. **Matchup simulation** — Estimate uncertainty and test calibration before displaying win probabilities.
+We test ideas before trusting them. This is the typical miss for one game, forecast one to seven days ahead, for the players a 10-team league would roster:
+
+| Forecast | Typical miss | |
+| --- | ---: | --- |
+| **Season average** | **11.03 FP** | The default |
+| Season + injuries | 11.05 FP | A tie overall |
+| Last 30 days | 11.11 FP | |
+| Last 15 days | 11.45 FP | |
+| Last 7 days | 12.20 FP | Chasing hot weeks costs you |
+
+<sub>One H2H points league, 3,415 player-games averaging 32 FP, 2026–27 season through December 21.</sub>
+
+The injury model earns its place on short-term pickups. For players it raised by a point or more over the next three days, the season average said 16.6, the model said 18.5 and they scored **18.6**. Single games remain noisy, and [the limits are documented](ESPN.md#season--injuries).
+
+## How it works
+
+```mermaid
+flowchart LR
+    E[ESPN league, pool<br/>and schedule] --> S[Sync<br/>every 30 min]
+    S --> M[Injury model]
+    M --> O[Lineup optimizer]
+    S --> O
+    O --> D[Dashboard]
+    M --> H[(Forecast history<br/>SQLite)]
+    S --> H
+    H --> D
+```
+
+| Path | What lives there |
+| --- | --- |
+| [`espn/`](espn/) | League sync, injury model, backtest and forecast history |
+| [`ui/`](ui/) | League dashboard and the lineup optimizer |
+| [`docs/`](docs/) | The public demo, hosted on GitHub Pages |
+| [`server.js`](server.js) | HTTP server and [JSON API](API.md) |
+| [`infra/`](infra/) | Ansible and Docker Compose deployment |
+| [`test/`](test/) | Tests, including an exhaustive check of the optimizer |
+
+## Self-host it
+
+Halfcourt runs around the clock on an NVIDIA Jetson at home. Version tags build AMD64 and ARM64 images, and Ansible deploys an exact image digest with health checks and rollback. The container has a read-only filesystem, no Linux capabilities and no open network port. See [Setup and operations](OPERATIONS.md).
+
+## Roadmap
+
+- [x] ESPN league sync and daily lineup optimizer
+- [x] Forecast history and season backtest
+- [x] Minutes gained from injured teammates
+- [ ] Multi-move planning within weekly add limits
+- [ ] Matchup simulation with calibrated win probabilities
+- [ ] Trade analysis
+
+See the [changelog](CHANGELOG.md) for what has shipped.
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. Start with the [contributing guide](CONTRIBUTING.md). Report security problems [privately](SECURITY.md), and never post ESPN cookies or league exports.
+
+## License
+
+[MIT](LICENSE). Halfcourt is an independent project, not affiliated with or endorsed by ESPN or the NBA. It relies on an unofficial ESPN interface that can change without notice.
