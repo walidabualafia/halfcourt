@@ -103,6 +103,7 @@ function populate(value) {
   );
   renderTeam();
   loadBoard();
+  renderHistory();
   el('content').hidden = false;
 }
 teams.onchange = renderTeam;
@@ -190,6 +191,36 @@ function loadBoard() {
   fill('last', dates.slice().reverse());
   if (el('last').value < el('first').value) el('last').value = b.dates.at(-1);
   renderBoard();
+}
+
+// Hidden unless the server keeps history, which is how the Jetson runs.
+function renderHistory() {
+  const { accuracy: a, historyError } = league;
+  el('history').hidden = !a && !historyError;
+  if (el('history').hidden) return;
+  show('historyScope', a?.since ? 'Recording since ' + clock.format(new Date(a.since)) : '');
+  const notes = [];
+  if (historyError) notes.push(historyError);
+  if (a?.scored)
+    notes.push(
+      a.scored.toLocaleString() +
+        ' player-games scored, the same set for every row. Forecasts lock before tipoff.' +
+        ' Positive bias means the forecast ran high.',
+    );
+  else if (a) notes.push(a.games + ' games forecast. Accuracy appears once results are final.');
+  if (a?.sat)
+    notes.push(a.sat.toLocaleString() + ' forecasts excluded because the player did not play.');
+  show('historyNote', notes.join(' '));
+  el('accuracy').hidden = !a?.scored;
+  const body = el('methods');
+  body.replaceChildren();
+  for (const m of a?.methods ?? []) {
+    const row = body.insertRow();
+    row.insertCell().textContent = m.label;
+    row.insertCell().textContent = fmt(m.miss);
+    row.insertCell().textContent = signed(m.bias);
+    row.insertCell().textContent = fmt(m.minutes);
+  }
 }
 
 function renderBoard() {

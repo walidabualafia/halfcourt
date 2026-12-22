@@ -67,9 +67,40 @@ export async function fetchLeague(input, request = fetch) {
   return normalizeLeague(await readESPN(cfg, request, leagueViews), cfg);
 }
 
+// History is optional. A failure here is reported without hiding the league.
+async function updateHistory(history, data, cfg, request, now) {
+  const { league } = data;
+  if (league.scoring !== 'H2H_POINTS') {
+    league.historyError = 'Forecast history supports H2H points leagues only.';
+    return;
+  }
+  try {
+    history.record(data, now);
+    const rows = history.pending(cfg, now);
+    if (rows.length) {
+      const filter = {
+        players: {
+          filterIds: { value: [...new Set(rows.map((r) => r.player))] },
+          // At most this many games fit in the 21 days a result stays pending.
+          filterStatsForTopScoringPeriodIds: { value: 21 },
+        },
+      };
+      history.settle(cfg, rows, await readESPN(cfg, request, ['kona_player_info'], { filter }));
+    }
+  } catch (e) {
+    if (!(e instanceof SyncError)) console.error('Forecast history failed:', e.message);
+    league.historyError = e instanceof SyncError ? e.message : 'Forecast history was not updated.';
+  }
+  try {
+    league.accuracy = history.report(cfg);
+  } catch {
+    league.historyError ??= 'Forecast history could not be read.';
+  }
+}
+
 // Keep the roster available when a secondary ESPN view fails. Never pair an
 // earlier pool with a new roster, or let the browser control an upstream URL.
-export async function fetchDashboard(input, request = fetch, now = new Date()) {
+export async function fetchDashboard(input, request = fetch, now = new Date(), history = null) {
   const cfg = validateConfig(input);
   const raw = await readESPN(cfg, request, leagueViews);
   const league = normalizeLeague(raw, cfg);
@@ -80,6 +111,7 @@ export async function fetchDashboard(input, request = fetch, now = new Date()) {
       readESPN(cfg, request, ['proTeamSchedules_wl'], { schedule: true }),
     ]);
     league.board = buildBoard(raw, league, pool, schedule, now);
+    if (history) await updateHistory(history, { raw, league, pool, schedule }, cfg, request, now);
   } catch (e) {
     league.boardError =
       e instanceof SyncError

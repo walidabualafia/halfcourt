@@ -97,6 +97,24 @@
             </details>
           </div>
         </section>
+        <section id="history" hidden>
+          <div class="heading">
+            <h2>Forecast accuracy</h2>
+            <span id="historyScope"></span>
+          </div>
+          <p id="historyNote"></p>
+          <table id="accuracy" aria-label="Forecast accuracy by method" hidden>
+            <thead>
+              <tr>
+                <th>Forecast</th>
+                <th>Avg miss, FP</th>
+                <th>Bias, FP</th>
+                <th>Avg miss, min</th>
+              </tr>
+            </thead>
+            <tbody id="methods"></tbody>
+          </table>
+        </section>
         <div class="layout">
           <section>
             <div class="heading">

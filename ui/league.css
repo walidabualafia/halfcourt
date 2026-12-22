@@ -176,27 +176,35 @@ button:hover {
     min-height: 35px;
   }
 }
-#board {
+#board,
+#history {
   margin-bottom: 20px;
   padding: 19px;
 }
 #board .heading,
-#board h2 {
+#history .heading,
+#board h2,
+#history h2 {
   padding: 0;
 }
-#board h2 {
+#board h2,
+#history h2 {
   font-size: 20px;
   letter-spacing: -0.03em;
 }
-#board .heading {
+#board .heading,
+#history .heading {
   color: var(--muted);
   font-size: 13px;
 }
 #board h2,
+#history h2,
+#methods td:first-child,
 #rankings td:first-child {
   color: var(--fg);
 }
-#board p {
+#board p,
+#history p {
   font-size: 13px;
 }
 .filters {

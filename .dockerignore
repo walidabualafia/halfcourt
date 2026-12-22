@@ -18,4 +18,5 @@ ui/**
 !ui/league.js
 !ui/league.css
 !espn/board.js
+!espn/history.js
 !ui/waivers.js

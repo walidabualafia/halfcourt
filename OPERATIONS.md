@@ -44,7 +44,7 @@ git push -u origin HEAD
 gh pr create --fill
 ```
 
-Use Node.js 24. A checkout runs without an install step. The development server binds to loopback on port 8080. For a local container smoke test use `make image` and `docker run --rm -p 127.0.0.1:18080:8080 halfcourt:dev` on a trusted machine with Docker Engine 28 or newer.
+Use Node.js 26. A checkout runs without an install step. The development server binds to loopback on port 8080. For a local container smoke test use `make image` and `docker run --rm -p 127.0.0.1:18080:8080 halfcourt:dev` on a trusted machine with Docker Engine 28 or newer.
 
 ## Publish a release
 
@@ -69,7 +69,7 @@ The image contains only the app and sample data. GHCR package visibility is sepa
 - Use Docker Engine 28+ for the loopback publishing fix. If your JetPack release uses an older engine, review NVIDIA compatibility first. The playbook fails closed on an old version. Avoid an unplanned Docker upgrade on a GPU host.
 - Set the SSH alias `jetson` in the Mac's SSH config with the correct hostname, user and key. Verify the host key. Ensure the remote user can run Docker. Standard Docker daemon access carries host-level privileges.
 - Check that the Compose project name `halfcourt` and port 18080 are available. Use one deployment at a time. No port forwarding on the internet gateway is needed.
-- Install Node 24, Make and uv locally. Run `make tools` after upgrading. It creates an isolated Python 3.13 environment in `.ansible/venv-3.13` on your laptop and leaves existing environments untouched. Both Make and CI read the controller version from `.python-version`. No Ansible agent is installed on the Jetson.
+- Install Node 26, Make and uv locally. Run `make tools` after upgrading. It creates an isolated Python 3.13 environment in `.ansible/venv-3.13` on your laptop and leaves existing environments untouched. Both Make and CI read the controller version from `.python-version`. No Ansible agent is installed on the Jetson.
 
 ```bash
 ssh jetson 'uname -m && python3 --version && docker version && docker compose version'
@@ -88,9 +88,19 @@ The tunnel uses local port 18080. While it is open, visit [the deployed planner]
 
 ### What changes
 
-Ansible checks versions and daemon access. It stages the image, validates the rendered manifest, writes it under `~/.local/share/halfcourt/compose.yaml` on the target, runs Compose and verifies local HTTP health. The service runs as an unprivileged container user with a read-only filesystem and dropped capabilities. Compose restarts it after a reboot if the Docker daemon starts at boot. For [optional ESPN sync](ESPN.md), the deploy user creates a private configuration on the host. Ansible checks the file metadata and mounts its dedicated directory read-only. The service keeps the latest league snapshot in memory. The health endpoint checks HTTP availability only. Verify the sync timestamp separately.
+Ansible checks versions and daemon access. It stages the image, validates the rendered manifest, writes it under `~/.local/share/halfcourt/compose.yaml` on the target, runs Compose and verifies local HTTP health. The service runs as an unprivileged container user with a read-only filesystem and dropped capabilities. Compose restarts it after a reboot if the Docker daemon starts at boot. For [optional ESPN sync](ESPN.md), the deploy user creates a private configuration on the host. Ansible checks the file metadata and mounts its dedicated directory read-only. The service keeps the latest league snapshot in memory and writes forecast history to `~/.local/share/halfcourt/data`, its only writable host path. Redeployments and rollbacks leave that directory alone. The health endpoint checks HTTP availability only. Verify the sync timestamp separately.
 
 The check-mode plan previews configuration drift. It cannot prove registry access, a free host port or working container health. A failed image pull leaves the old service untouched. During an ordinary failed rollout, Ansible attempts to restore the previous manifest and service. A failed first install has no prior version to restore. Power loss and SSH disconnection can interrupt recovery. Inspect the running project after any interruption.
+
+### Back up forecast history
+
+Past forecasts cannot be rebuilt, so copy the database off the Jetson from time to time. The first command takes a consistent copy while the service runs. It fails if a previous copy is still there.
+
+```bash
+ssh jetson 'cd ~/.local/share/halfcourt && docker compose exec -T app node -e "new (require(\"node:sqlite\").DatabaseSync)(\"/data/history.sqlite\").exec(\"VACUUM INTO \x27/data/backup.sqlite\x27\")"'
+scp jetson:.local/share/halfcourt/data/backup.sqlite "$HOME/halfcourt-history-$(date +%F).sqlite"
+ssh jetson 'rm ~/.local/share/halfcourt/data/backup.sqlite'
+```
 
 ### Roll back and inspect
 

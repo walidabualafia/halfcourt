@@ -17,7 +17,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Test the shared scoring engine and HTTP API
-        run: docker run --rm --network none -v "$PWD:/src:ro" -w /src node:24-alpine node --test
+        run: docker run --rm --network none -v "$PWD:/src:ro" -w /src node:26-alpine node --test
       - name: Set up Python for Ansible
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:

@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { createSync, readConfig, fetchDashboard } from './espn/sync.js';
+import { openHistory } from './espn/history.js';
 import { evaluate } from './docs/engine.js';
 
 const assets = new Map([
@@ -88,11 +89,18 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const port = Number(process.env.PORT ?? 8080);
   const host = process.env.BIND_ADDRESS ?? '127.0.0.1';
   const file = process.env.HALFCOURT_ESPN_FILE;
-  const sync = file ? createSync(async () => fetchDashboard(await readConfig(file))) : null;
+  const historyFile = process.env.HALFCOURT_HISTORY_FILE;
+  const history = file && historyFile ? openHistory(historyFile) : null;
+  const sync = file
+    ? createSync(async () => fetchDashboard(await readConfig(file), fetch, new Date(), history))
+    : null;
   const app = makeServer(sync).listen(port, host, () => {
     sync?.start();
     console.log('Halfcourt listening on ' + host + ':' + port + (sync ? '/league' : ''));
   });
-  app.on('close', () => sync?.stop());
+  app.on('close', () => {
+    sync?.stop();
+    history?.close();
+  });
   process.on('SIGTERM', () => app.close());
 }

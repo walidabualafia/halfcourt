@@ -35,10 +35,11 @@ function metrics(league, settings) {
   return [];
 }
 
-function statLines(player, year, measures) {
+// Source 0 is played games. Source 1 is ESPN's own projection.
+export function statLines(player, year, measures, source = 0) {
   const lines = {};
   for (const s of player.stats ?? []) {
-    if (s.seasonId !== year || s.statSourceId !== 0) continue;
+    if (s.seasonId !== year || s.statSourceId !== source) continue;
     const span = ['season', '7', '15', '30'][s.statSplitTypeId];
     if (!span) continue;
     const gp = s.stats?.[42];
