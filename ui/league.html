@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Halfcourt · League</title>
+    <link rel="stylesheet" href="/app.css" />
+    <link rel="stylesheet" href="/league.css" />
+    <script type="module" src="/league.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="top">
+          <div class="kicker">HALFCOURT &nbsp; / &nbsp; ESPN BASKETBALL</div>
+          <a href="/">Sample planner ↗</a>
+        </div>
+        <h1 id="league">League overview</h1>
+        <div class="top">
+          <span id="details">Waiting for the first sync</span><span id="sync" role="status"></span>
+        </div>
+        <p id="warning" role="alert" hidden></p>
+      </header>
+      <div id="content" hidden>
+        <div class="layout">
+          <section>
+            <div class="heading">
+              <label for="team">Roster</label>
+              <select id="team" aria-label="Select a team"></select>
+            </div>
+            <div id="match"></div>
+            <table aria-label="Selected roster">
+              <thead>
+                <tr>
+                  <th>Slot</th>
+                  <th>Player</th>
+                  <th>Status</th>
+                  <th id="average">FP/G</th>
+                </tr>
+              </thead>
+              <tbody id="players"></tbody>
+            </table>
+          </section>
+          <aside>
+            <section>
+              <h2>League standings</h2>
+              <table aria-label="Teams by ESPN playoff seed">
+                <thead>
+                  <tr>
+                    <th>Seed</th>
+                    <th>Team</th>
+                    <th>Record</th>
+                  </tr>
+                </thead>
+                <tbody id="standings"></tbody>
+              </table>
+            </section>
+            <section>
+              <h2>League settings</h2>
+              <div class="rules">
+                <h3>Roster slots</h3>
+                <p id="slots"></p>
+                <h3 id="scoring">Scoring</h3>
+                <p id="weights"></p>
+                <h3>Acquisition limit per matchup</h3>
+                <p id="limit"></p>
+              </div>
+            </section>
+          </aside>
+        </div>
+        <footer>
+          Read-only · ESPN sync every 30 minutes · The sample planner uses independent projections.
+        </footer>
+      </div>
+    </main>
+  </body>
+</html>

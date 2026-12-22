@@ -1,0 +1,44 @@
+# ESPN Fantasy Basketball
+
+Halfcourt uses the unofficial ESPN fantasy interface. It can change or stop working. Use only your own authorized account and follow ESPN's terms. The connector makes GET requests to a fixed ESPN host and cannot submit transactions. The underlying session cookies can grant broader account access. Treat them like a password.
+
+## Try the league view locally
+
+1. Review the code on a trusted Mac or Linux machine with Node.js 24, Python 3 and Make. Sign into ESPN in your browser and open **Fantasy Basketball → My Team**.
+2. Run `make espn` in the checkout. Paste the My Team page URL at the first prompt. Alternatively enter your numeric league ID followed by your own team ID, the value of `teamId` in that URL. Check the season end year. For 2026–27, use `2027`.
+3. For a private league, accept the default **Yes**. Enter each cookie value from your own ESPN session at the matching hidden prompt. Keep the braces on `SWID` if present and preserve the encoding of `espn_s2`. Supply only the individual values. Never paste a complete cookie header. Public leagues can choose **No**.
+4. Open [the league dashboard](http://127.0.0.1:8080/league). Check the league name, the team marked **You** and the sync time. Choose a team from the menu or standings to inspect its roster and current matchup.
+
+In Safari, enable **Safari → Settings → Advanced → Show features for web developers** if needed. On your signed-in ESPN page, press **Option + Command + I** and inspect **Storage → Cookies** for ESPN. Avoid clipboard history, synced clipboards, screenshots and terminal recordings when handling these values. Never send them to chat, GitHub, CI or an issue tracker.
+
+The setup script saves plaintext JSON under `~/.config/halfcourt/espn.json` with mode 0600 in a dedicated 0700 directory. Keep the directory private and outside synced folders. Anyone with access to your user account or root can read the file. Review code and release images before granting them access.
+
+## Refresh and troubleshooting
+
+- The server reads the file on startup and every 30 minutes while running. Browser reloads use the in-memory snapshot. The page checks the server every minute. A failed refresh keeps the last successful result and displays a warning. Restarting clears it.
+- If ESPN denies access, check your membership and season. Sign in again and run `make espn-config` to replace expired values. Stop and restart `make espn` for an immediate retry. There is no automatic login or renewal.
+- The league view uses head-to-head points or categories won where available. Other formats can show rosters without matchup scores. Averages are ESPN season results when available. The planner at `/` still uses its own inputs. No free agents or forecasts are imported.
+- `make dev` runs without ESPN by default. GitHub Pages serves only the static demo. The local API has no user authentication. Keep it on a trusted host with loopback-only publishing. Local processes and users may access league data.
+
+## Run continuously on Jetson
+
+Use the [deployment guide](OPERATIONS.md) for the SSH alias and prerequisites. After reviewing the release, use the same non-root SSH account as Ansible. Run the wizard on the Jetson so the credentials stay on the target. From the checkout on the Mac, transfer just the wizard.
+
+```bash
+scp tools/setup_espn.py jetson:~/halfcourt-setup-espn.py
+ssh -t jetson 'python3 ~/halfcourt-setup-espn.py'
+```
+
+Pin a released image containing this feature with `make pin` as described in the deployment guide. Then run the following from the Mac.
+
+```bash
+make plan
+make deploy
+make tunnel
+```
+
+With the tunnel open, visit [the Jetson league view](http://127.0.0.1:18080/league). Closing the tunnel leaves polling active. Ansible checks the owner and mode and mounts only the dedicated configuration directory read-only. Keep unrelated files out of that directory. To renew the session, rerun the remote wizard and wait for the next refresh. To disable sync, remove the dedicated ESPN file on the target and redeploy. End the session with ESPN if credentials were exposed.
+
+## References
+
+[Community ESPN API notes](https://github.com/cwendt94/espn-api/wiki) · [Enable Safari Web Inspector](https://webkit.org/web-inspector/enabling-web-inspector/)

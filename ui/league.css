@@ -1,0 +1,178 @@
+main {
+  max-width: 1090px;
+}
+.top,
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.top {
+  color: var(--muted);
+  font-size: 13px;
+}
+a {
+  color: var(--wine);
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+section {
+  border: 1px solid var(--edge);
+  background: var(--paper);
+  border-radius: 16px;
+  overflow: hidden;
+}
+aside {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+h2,
+.heading {
+  margin: 0;
+  padding: 17px 19px;
+  font-size: 16px;
+  font-weight: 650;
+}
+h3 {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  margin: 0;
+}
+.rules {
+  padding: 0 19px 12px;
+}
+.rules p {
+  font-size: 14px;
+  color: var(--fg);
+  margin: 5px 0 12px;
+}
+select {
+  padding: 8px 9px;
+  max-width: 78%;
+  font: inherit;
+  font-size: 14px;
+  color: var(--fg);
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+}
+table {
+  width: 100%;
+  border-spacing: 0;
+  text-align: left;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+td,
+th {
+  border-top: 1px solid var(--edge);
+  padding: 10px 8px;
+}
+th {
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--muted);
+}
+td:first-child,
+th:first-child {
+  padding-left: 18px;
+}
+td:last-child,
+th:last-child {
+  text-align: right;
+  padding-right: 18px;
+}
+td:first-child,
+small {
+  font-size: 12px;
+  color: var(--muted);
+}
+td:nth-child(2),
+h1,
+.top,
+#match {
+  overflow-wrap: anywhere;
+}
+small {
+  display: block;
+  margin-top: 2px;
+}
+#match,
+.selected,
+#warning {
+  background: light-dark(#f9ecf0, #392630);
+  color: var(--wine);
+}
+#match,
+#warning {
+  padding: 14px 18px;
+  font-weight: 600;
+  font-size: 14px;
+}
+#warning {
+  border-radius: 10px;
+}
+#players td:nth-child(3) {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+#players td.flag {
+  color: var(--wine);
+  font-weight: 650;
+}
+#players td:nth-child(2) {
+  font-weight: 550;
+}
+button {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+button:hover {
+  text-decoration: underline;
+}
+@media (max-width: 850px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  td,
+  th {
+    padding: 10px 4px;
+  }
+  td:first-child,
+  th:first-child {
+    padding-left: 10px;
+  }
+  td:last-child,
+  th:last-child {
+    padding-right: 10px;
+  }
+  table {
+    font-size: 13px;
+  }
+  select {
+    max-width: 100%;
+    font-size: 16px;
+  }
+  .heading {
+    padding: 13px;
+  }
+  button {
+    min-height: 35px;
+  }
+}

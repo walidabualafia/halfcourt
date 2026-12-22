@@ -4,6 +4,8 @@ WORKDIR /app
 ENV NODE_ENV=production BIND_ADDRESS=0.0.0.0 PORT=8080
 COPY package.json server.js ./
 COPY docs/ ./docs/
+COPY espn/ ./espn/
+COPY ui/ ./ui/
 USER node
 EXPOSE 8080
 HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
