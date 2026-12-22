@@ -67,6 +67,48 @@ export async function fetchLeague(input, request = fetch) {
   return normalizeLeague(await readESPN(cfg, request, leagueViews), cfg);
 }
 
+// Games the player appeared in, oldest first.
+function gameLog(player, season) {
+  return (player.stats ?? [])
+    .filter(
+      (s) =>
+        s.seasonId === season &&
+        s.statSplitTypeId === 5 &&
+        s.statSourceId === 0 &&
+        s.stats?.[40] > 0 &&
+        Number.isFinite(s.appliedTotal),
+    )
+    .map((s) => ({ period: s.scoringPeriodId, fp: s.appliedTotal, minutes: s.stats[40] }))
+    .sort((a, b) => a.period - b.period);
+}
+
+// Game logs for every rostered player and the most-owned free agents. Names
+// are dropped. Batches stay well below the response size limit.
+export async function fetchGameLogs(input, request = fetch) {
+  const cfg = validateConfig(input);
+  const raw = await readESPN(cfg, request, leagueViews);
+  const league = normalizeLeague(raw, cfg);
+  if (league.scoring !== 'H2H_POINTS')
+    throw new SyncError('The backtest supports H2H points leagues only.');
+  const rostered = new Set(league.teams.flatMap((t) => (t.roster ?? []).map((p) => p.id)));
+  const pool = await readESPN(cfg, request, ['kona_player_info'], { filter: poolFilter });
+  const pooled = (pool?.players ?? []).map((x) => x?.player?.id).filter(Number.isSafeInteger);
+  const ids = [...new Set([...rostered, ...pooled])];
+  const logs = [];
+  for (let i = 0; i < ids.length; i += 100) {
+    const filter = {
+      players: {
+        filterIds: { value: ids.slice(i, i + 100) },
+        filterStatsForTopScoringPeriodIds: { value: 200 },
+      },
+    };
+    const batch = await readESPN(cfg, request, ['kona_player_info'], { filter });
+    if (!Array.isArray(batch?.players)) throw new SyncError('ESPN did not return game results.');
+    logs.push(...batch.players.map((x) => gameLog(x?.player ?? {}, cfg.season)));
+  }
+  return { logs: logs.filter((l) => l.length), rostered: rostered.size };
+}
+
 // History is optional. A failure here is reported without hiding the league.
 async function updateHistory(history, data, cfg, request, now) {
   const { league } = data;

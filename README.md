@@ -20,6 +20,8 @@ Run `make espn` with Node.js 26, Python 3 and Make on a trusted Mac or Linux hos
 
 The Jetson deployment also records a forecast for each player before tipoff and scores it against the final box score. The Mac is for development only and keeps no history. See [Forecast history](ESPN.md#forecast-history).
 
+Run `make backtest` to see which average has predicted this season's games best. See [Backtest the averages](ESPN.md#backtest-the-averages).
+
 Read the [private league and Jetson setup](ESPN.md) before supplying any session credentials. The integration is optional. The public demo has no access to it.
 
 ## Architecture
