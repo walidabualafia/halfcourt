@@ -176,3 +176,164 @@ button:hover {
     min-height: 35px;
   }
 }
+#board {
+  margin-bottom: 20px;
+  padding: 19px;
+}
+#board .heading,
+#board h2 {
+  padding: 0;
+}
+#board h2 {
+  font-size: 20px;
+  letter-spacing: -0.03em;
+}
+#board .heading {
+  color: var(--muted);
+  font-size: 13px;
+}
+#board h2,
+#rankings td:first-child {
+  color: var(--fg);
+}
+#board p {
+  font-size: 13px;
+}
+.filters {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 1.6fr 1.15fr 1fr 1fr 1fr 0.7fr;
+}
+.filters label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  min-width: 0;
+}
+.filters select {
+  width: 100%;
+  max-width: 100%;
+  margin-top: 5px;
+  font-size: 14px;
+  font-weight: 400;
+}
+#limits {
+  margin: 12px 0 0;
+}
+#insight {
+  margin: 17px 0;
+  border-left: 3px solid var(--wine);
+  background: light-dark(#f9ecf0, #392630);
+  color: var(--wine);
+  padding: 13px 15px;
+  font-size: 17px;
+  font-weight: 650;
+}
+#insight small {
+  font-weight: 400;
+}
+#search {
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  color: var(--fg);
+  background: var(--paper);
+  padding: 8px 10px;
+  font: inherit;
+  width: 180px;
+  max-width: 100%;
+}
+#comparison table {
+  margin-top: 12px;
+}
+#rankings td:first-child {
+  font-size: 14px;
+  font-weight: 600;
+}
+#rankings td:first-child,
+#comparison th:first-child {
+  padding-left: 0;
+  width: 33%;
+}
+#rankings td:last-child,
+#comparison th:last-child {
+  padding-right: 0;
+  font-weight: 650;
+}
+#rankings small {
+  font-weight: 400;
+}
+#rankings td,
+#comparison th,
+#myTeam,
+#board p,
+#insight {
+  overflow-wrap: anywhere;
+}
+#rankings tr:hover {
+  background: light-dark(#faf9f7, #26262b);
+}
+.gain {
+  color: light-dark(#12664a, #80ddbb);
+}
+#more {
+  color: var(--wine);
+  font-weight: 650;
+  font-size: 13px;
+  margin: 8px 0;
+}
+#board details {
+  font-size: 13px;
+  border: none;
+  border-top: 1px solid var(--edge);
+  border-radius: 0;
+  padding: 13px 0 0;
+  margin-top: 14px;
+}
+#board details p:last-child {
+  margin-bottom: 0;
+}
+@media (max-width: 1020px) {
+  .filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  #board {
+    padding: 12px;
+  }
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #rankings td,
+  #rankings td:first-child,
+  #comparison th {
+    font-size: 12px;
+    padding: 10px 3px;
+  }
+  #rankings small {
+    font-size: 11px;
+  }
+  #rankings td:first-child,
+  #comparison th:first-child {
+    width: 29%;
+    padding-left: 0;
+  }
+  #comparison table {
+    table-layout: fixed;
+  }
+  #comparison th:nth-child(4) {
+    width: 20%;
+  }
+  #search {
+    font-size: 16px;
+  }
+}
+@media (max-width: 380px) {
+  #comparison th:nth-child(3),
+  #rankings td:nth-child(3) {
+    display: none;
+  }
+  #comparison th:nth-child(4) {
+    width: 24%;
+  }
+}

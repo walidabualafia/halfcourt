@@ -1,3 +1,4 @@
+import { buildBoard, poolFilter } from './board.js';
 import { open } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { validateConfig, normalizeLeague, SyncError } from './league.js';
@@ -20,18 +21,15 @@ export async function readConfig(file) {
   }
 }
 
-export async function fetchLeague(input, request = fetch) {
-  const cfg = validateConfig(input);
-  const url = new URL(
-    'https://lm-api-reads.fantasy.espn.com/apis/v3/games/fba/seasons/' +
-      cfg.season +
-      '/segments/0/leagues/' +
-      cfg.leagueId,
-  );
-  for (const view of ['mTeam', 'mRoster', 'mSettings', 'mMatchupScore', 'mStandings'])
-    url.searchParams.append('view', view);
+const leagueViews = ['mTeam', 'mRoster', 'mSettings', 'mMatchupScore', 'mStandings'];
+
+async function readESPN(cfg, request, views, { schedule = false, filter } = {}) {
+  const base = 'https://lm-api-reads.fantasy.espn.com/apis/v3/games/fba/seasons/' + cfg.season;
+  const url = new URL(schedule ? base : base + '/segments/0/leagues/' + cfg.leagueId);
+  for (const view of views) url.searchParams.append('view', view);
   const headers = { Accept: 'application/json' };
-  if (cfg.swid) headers.Cookie = 'SWID=' + cfg.swid + '; espn_s2=' + cfg.espn_s2;
+  if (!schedule && cfg.swid) headers.Cookie = 'SWID=' + cfg.swid + '; espn_s2=' + cfg.espn_s2;
+  if (filter) headers['X-Fantasy-Filter'] = JSON.stringify(filter);
   try {
     const res = await request(url, {
       method: 'GET',
@@ -57,11 +55,38 @@ export async function fetchLeague(input, request = fetch) {
       if (size > 16 * 1024 * 1024) throw new SyncError('League data exceeded the 16 MiB limit.');
       parts.push(chunk);
     }
-    return normalizeLeague(JSON.parse(Buffer.concat(parts).toString('utf8')), cfg);
+    return JSON.parse(Buffer.concat(parts).toString('utf8'));
   } catch (e) {
     if (e instanceof SyncError) throw e;
     throw new SyncError('ESPN could not be reached or its response format changed.');
   }
+}
+
+export async function fetchLeague(input, request = fetch) {
+  const cfg = validateConfig(input);
+  return normalizeLeague(await readESPN(cfg, request, leagueViews), cfg);
+}
+
+// Keep the roster available when a secondary ESPN view fails. Never pair an
+// earlier pool with a new roster, or let the browser control an upstream URL.
+export async function fetchDashboard(input, request = fetch, now = new Date()) {
+  const cfg = validateConfig(input);
+  const raw = await readESPN(cfg, request, leagueViews);
+  const league = normalizeLeague(raw, cfg);
+  league.dailyLimit = raw.settings.acquisitionSettings?.matchupLimitPerScoringPeriod === true;
+  try {
+    const [pool, schedule] = await Promise.all([
+      readESPN(cfg, request, ['kona_player_info'], { filter: poolFilter }),
+      readESPN(cfg, request, ['proTeamSchedules_wl'], { schedule: true }),
+    ]);
+    league.board = buildBoard(raw, league, pool, schedule, now);
+  } catch (e) {
+    league.boardError =
+      e instanceof SyncError
+        ? e.message
+        : 'Player pool or NBA schedule unavailable. The next sync will retry.';
+  }
+  return league;
 }
 
 // Only the server timer polls ESPN. Opening or reloading a tab reads memory.

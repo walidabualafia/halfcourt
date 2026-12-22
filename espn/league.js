@@ -17,15 +17,15 @@ const slots = [
   null,
   'Rookie',
 ];
-const nba =
+export const nba =
   'FA ATL BOS NOP CHI CLE DAL DEN DET GSW HOU IND LAC LAL MIA MIL MIN BKN NYK ORL PHI PHX POR SAC SAS OKC UTA WAS TOR MEM CHA'.split(
     ' ',
   );
-const stats =
+export const stats =
   'PTS BLK STL AST OREB DREB REB EJ FF PF TF TO DQ FGM FGA FTM FTA 3PM 3PA FG% FT% 3P% eFG% FGMI FTMI 3PMI APG BPG MPG PPG RPG SPG TOPG 3PG PPM AST/TO STR DD TD QD MIN GS GP'.split(
     ' ',
   );
-const slot = (id) => slots[id] ?? 'Slot ' + (id ?? '?');
+export const slot = (id) => slots[id] ?? 'Slot ' + (id ?? '?');
 const text = (value) => (typeof value === 'string' ? value.trim().slice(0, 120) : '');
 const num = (v) => (Number.isFinite(v) ? v : null);
 const array = (v) => (Array.isArray(v) ? v : []);

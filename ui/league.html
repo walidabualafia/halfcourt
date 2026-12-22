@@ -13,7 +13,7 @@
       <header>
         <div class="top">
           <div class="kicker">HALFCOURT &nbsp; / &nbsp; ESPN BASKETBALL</div>
-          <a href="/">Sample planner ↗</a>
+          <a href="/">Sample planner</a>
         </div>
         <h1 id="league">League overview</h1>
         <div class="top">
@@ -22,6 +22,81 @@
         <p id="warning" role="alert" hidden></p>
       </header>
       <div id="content" hidden>
+        <section id="board">
+          <div class="heading">
+            <h2>Waiver planner</h2>
+            <span id="myTeam"></span>
+          </div>
+          <p id="boardNote"></p>
+          <div id="planner" hidden>
+            <div class="filters">
+              <label>Roster spot<select id="drop"></select></label>
+              <label
+                >Pool<select id="pool">
+                  <option value="FREEAGENT">Free agents</option>
+                  <option value="WAIVERS">Waiver claims</option>
+                </select></label
+              >
+              <label>From · ET<select id="first"></select></label>
+              <label>Through · ET<select id="last"></select></label>
+              <label
+                >Average<select id="span">
+                  <option value="season">Season</option>
+                  <option value="7">Last 7 days</option>
+                  <option value="15">Last 15 days</option>
+                  <option value="30">Last 30 days</option>
+                </select></label
+              >
+              <label>Optimize<select id="metric"></select></label>
+            </div>
+            <p id="limits"></p>
+            <div id="comparison" hidden>
+              <div id="insight" aria-live="polite"></div>
+              <div class="heading">
+                <span id="count"></span>
+                <input
+                  type="search"
+                  id="search"
+                  placeholder="Find a player"
+                  aria-label="Filter by player name"
+                />
+              </div>
+              <table aria-label="Ranked pickup scenarios">
+                <thead>
+                  <tr>
+                    <th>Available player</th>
+                    <th id="perGame">FP/G</th>
+                    <th>Minutes</th>
+                    <th>Starts</th>
+                    <th>Net</th>
+                  </tr>
+                </thead>
+                <tbody id="rankings"></tbody>
+              </table>
+              <button id="more" hidden>Show 10 more</button>
+              <p id="caveat"></p>
+            </div>
+            <details>
+              <summary>How to read this comparison</summary>
+              <p>
+                Net compares the best daily starting lineups after the swap with the best lineups if
+                you keep your roster. Starts shows usable games out of scheduled games. Dates use
+                Eastern time, starting tomorrow. The window can span matchups.
+              </p>
+              <p>
+                Rates are historical averages. GP is the sample size. Minutes show the selected
+                average and the change from the season. Missing recent averages fall back to season
+                averages. Injured reserve and unavailable players sit out. Day-to-day players are
+                assumed available.
+              </p>
+              <p>
+                Assumes daily moves and a successful pickup by the first selected date. Check ESPN
+                for locks, claim times, position caps and remaining adds. Categories are evaluated
+                one counting stat at a time. This tool cannot submit a move.
+              </p>
+            </details>
+          </div>
+        </section>
         <div class="layout">
           <section>
             <div class="heading">
@@ -62,7 +137,7 @@
                 <p id="slots"></p>
                 <h3 id="scoring">Scoring</h3>
                 <p id="weights"></p>
-                <h3>Acquisition limit per matchup</h3>
+                <h3><span id="limitLabel">Acquisition limit per matchup</span></h3>
                 <p id="limit"></p>
               </div>
             </section>

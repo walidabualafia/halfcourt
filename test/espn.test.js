@@ -207,7 +207,7 @@ test('league API is opt-in, read-only and only serves same-origin localhost clie
       );
       assert.equal((await fetch(url)).status, 403);
     }
-    for (const path of ['/league', '/league.js', '/league.css'])
+    for (const path of ['/league', '/league.js', '/league.css', '/waivers.js'])
       assert.equal((await fetch(base + path)).status, enabled ? 200 : 404);
     assert.equal((await fetch(url, { method: 'POST', headers })).status, 404);
     for (const path of [
