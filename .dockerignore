@@ -8,3 +8,12 @@ docs/**
 !docs/app.js
 !docs/app.css
 !docs/example.json
+!espn/
+espn/**
+!espn/sync.js
+!espn/league.js
+!ui/
+ui/**
+!ui/league.html
+!ui/league.js
+!ui/league.css

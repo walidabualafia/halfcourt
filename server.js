@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
+import { createSync, readConfig, fetchLeague } from './espn/sync.js';
 import { evaluate } from './docs/engine.js';
 
 const assets = new Map([
@@ -12,7 +13,23 @@ const assets = new Map([
   ['/example.json', 'application/json'],
 ]);
 
-export function makeServer() {
+const leaguePages = new Map([
+  ['/league', ['league.html', 'text/html']],
+  ['/league.js', ['league.js', 'text/javascript']],
+  ['/league.css', ['league.css', 'text/css']],
+]);
+
+function localRequest(req) {
+  const host = req.headers.host;
+  return (
+    /^(localhost|127[.]0[.]0[.]1|\[::1\])(:[0-9]+)?$/i.test(host) &&
+    (!req.headers.origin || req.headers.origin === 'http://' + host) &&
+    (!req.headers['sec-fetch-site'] ||
+      ['none', 'same-origin'].includes(req.headers['sec-fetch-site']))
+  );
+}
+
+export function makeServer(sync = null) {
   return createServer({ requestTimeout: 15000, headersTimeout: 10000 }, async (req, res) => {
     const send = (status, body, type = 'application/json') => {
       res.writeHead(status, {
@@ -27,6 +44,16 @@ export function makeServer() {
     const path = req.url.split('?')[0];
     try {
       if (req.method === 'GET' && path === '/healthz') return send(200, { ok: true });
+      if (sync && req.method === 'GET' && (path === '/api/league' || leaguePages.has(path))) {
+        if (!localRequest(req)) return send(403, { error: 'Use a localhost connection.' });
+        if (path === '/api/league') {
+          if (req.headers['x-halfcourt'] !== 'league')
+            return send(403, { error: 'Missing request header.' });
+          return send(200, sync.snapshot());
+        }
+        const [name, type] = leaguePages.get(path);
+        return send(200, await readFile(new URL('./ui/' + name, import.meta.url)), type);
+      }
       if (req.method === 'GET' && assets.has(path)) {
         const file = path === '/' ? '/index.html' : path;
         return send(
@@ -59,8 +86,12 @@ export function makeServer() {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = Number(process.env.PORT ?? 8080);
   const host = process.env.BIND_ADDRESS ?? '127.0.0.1';
-  const app = makeServer().listen(port, host, () =>
-    console.log('Halfcourt listening on ' + host + ':' + port),
-  );
+  const file = process.env.HALFCOURT_ESPN_FILE;
+  const sync = file ? createSync(async () => fetchLeague(await readConfig(file))) : null;
+  const app = makeServer(sync).listen(port, host, () => {
+    sync?.start();
+    console.log('Halfcourt listening on ' + host + ':' + port + (sync ? '/league' : ''));
+  });
+  app.on('close', () => sync?.stop());
   process.on('SIGTERM', () => app.close());
 }

@@ -14,6 +14,12 @@ With Node.js 24 and Make installed, run `make dev` and open [localhost on port 8
 
 The example is synthetic. No league logins, live NBA data or transactions are involved. Projections are inputs to this version, and the result is a points comparison with all other starters held fixed.
 
+## Sync an ESPN basketball league
+
+Run `make espn` with Node.js 24, Python 3 and Make on a trusted Mac or Linux host. Follow the prompts, then open [your league](http://127.0.0.1:8080/league). The server reads the league at startup and every 30 minutes. Inspect each roster, injury flags, standings, current matchup and league rules. The waiver planner at `/` still uses separate projections.
+
+Read the [private league and Jetson setup](ESPN.md) before supplying any session credentials. The integration is optional. The public demo has no access to it.
+
 ## Architecture
 
 ```mermaid
@@ -32,6 +38,8 @@ flowchart TD
 | --- | --- |
 | [docs/engine.js](docs/engine.js) | Validate a week, score each candidate, keep the incumbent on ties |
 | [docs/](docs/) | Static demo with relative asset paths for GitHub Pages |
+| [espn/](espn/) | Read ESPN basketball data and keep a filtered snapshot in memory |
+| [ui/](ui/) | Local league dashboard, outside the public Pages directory |
 | [server.js](server.js) | Serve the planner, health endpoint and JSON API |
 | [test/](test/) | API contract, bad inputs, 128 weekly schedules × two rotation scenarios |
 | [infra/](infra/) | SSH inventory, Docker preflight, Compose template, rollout and recovery |
@@ -63,7 +71,7 @@ See [Setup and operations](OPERATIONS.md) for the first push, Pages setup, relea
 
 ## Next milestones
 
-1. **League import** — Add a local adapter for roster, eligibility, scoring weights and transaction limits. Start with an anonymized fixture and keep provider-specific authentication on the Jetson.
+1. **Waiver candidates** — Join available players and game dates with roster eligibility, league rules and minutes projections.
 2. **Projection evaluation** — Save timestamped forecasts before tipoff. Compare minutes and fantasy-point errors against trailing averages on future games only.
 3. **Roster optimization** — Model multiple eligible positions and acquisition limits, then replay past decisions with the information available at lock.
 4. **Matchup simulation** — Estimate uncertainty and test calibration before displaying win probabilities.

@@ -45,6 +45,23 @@
           - (compose.stdout | trim | regex_replace('^v', '') | regex_search('^[0-9.]+')) is version('2.20', '>=')
         fail_msg: Use Docker Engine 28+ and the Compose plugin 2.20+ on this target.
 
+    - name: Check for optional host-only ESPN configuration
+      ansible.builtin.stat:
+        path: "{{ ansible_facts['env']['HOME'] }}/.config/halfcourt/espn.json"
+        get_checksum: false
+        get_mime: false
+      register: espn_config
+
+    - name: Check owner and mode before granting access
+      ansible.builtin.assert:
+        that:
+          - espn_config.stat.isreg
+          - espn_config.stat.mode == '0600'
+          - espn_config.stat.uid == ansible_facts['user_uid']
+          - ansible_facts['user_uid'] != 0
+        fail_msg: Use a non-root deploy user with an owner-only ESPN file.
+      when: espn_config.stat.exists
+
     - name: Create private project directory
       ansible.builtin.file:
         path: "{{ app_dir }}"
@@ -73,7 +90,7 @@
       block:
         - name: Install the desired Compose definition
           ansible.builtin.template:
-            src: compose.yaml.j2
+            src: "{{ 'espn.yaml.j2' if espn_config.stat.exists else 'compose.yaml.j2' }}"
             dest: "{{ manifest }}"
             mode: '0600'
             validate: 'docker compose --project-name halfcourt --file %s config --quiet'
