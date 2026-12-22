@@ -8,7 +8,7 @@ export IMAGE
 
 help:
 	@echo 'App       make dev | test | image'
-	@echo 'ESPN      make espn | espn-config'
+	@echo 'ESPN      make espn | espn-config | backtest'
 	@echo 'Jetson    make tools | syntax | pin IMAGE=ghcr.io/owner/halfcourt@sha256:... | plan | deploy | tunnel'
 
 dev:
@@ -39,10 +39,14 @@ deploy: infra/release.yml
 tunnel:
 	ssh -o ExitOnForwardFailure=yes -N -L 127.0.0.1:18080:127.0.0.1:18080 jetson
 
-.PHONY: espn-config espn
+.PHONY: espn-config espn backtest
 espn-config:
 	python3 tools/setup_espn.py
 
 espn:
 	@test -f "$$HOME/.config/halfcourt/espn.json" || python3 tools/setup_espn.py
 	HALFCOURT_ESPN_FILE="$$HOME/.config/halfcourt/espn.json" node server.js
+
+backtest:
+	@test -f "$$HOME/.config/halfcourt/espn.json" || python3 tools/setup_espn.py
+	@HALFCOURT_ESPN_FILE="$$HOME/.config/halfcourt/espn.json" node tools/backtest.js

@@ -36,6 +36,16 @@ About six hours after tipoff, once ESPN marks a game official, the next sync fet
 
 Results missed during an outage are fetched later, for up to 21 days. Forecasts missed during an outage cannot be recreated. `make espn` keeps no history. To work on this feature locally, set `HALFCOURT_HISTORY_FILE` to a temporary path when starting `server.js`.
 
+## Backtest the averages
+
+Run `make backtest` on the Mac to replay the season so far. It reads your league with the same local configuration, prints a report and saves nothing. H2H points leagues only.
+
+For each day of the season it rebuilds the season, 7, 15 and 30-day averages from games played by then, forecasts every game in the following seven days and compares each forecast with the box score. Players need five earlier games. A player without recent games falls back to the season average, as in the planner. Two extra rows test simple combinations the planner does not offer.
+
+Read the first table for waiver decisions. It covers as many players as your league rosters, ranked by season average on the day of each forecast. **Avg miss** is the typical error in fantasy points for one game. An asterisk marks methods with no clear difference from the best. The margin groups games by player, but it cannot account for having compared several methods.
+
+The player list comes from current rosters and the 500 most-owned free agents, so players who have since dropped out of both are missing. Games a player sat out are not scored. The backtest says nothing about injuries, past ESPN projections or whether a particular pickup would have paid off.
+
 ## Refresh and troubleshooting
 
 - The server reads the file on startup and every 30 minutes while running. Browser reloads use the in-memory snapshot. The page checks the server every minute. A failed refresh keeps the last successful result and displays a warning. Restarting clears it.
