@@ -186,6 +186,10 @@ function loadBoard() {
     'metric',
     b.measures.map((m) => [m.key, m.label]),
   );
+  // The adjustment needs game logs, which can fail separately from the board.
+  const injuries = el('span').querySelector('[value=injuries]');
+  injuries.disabled = ![...b.roster, ...b.candidates].some((p) => p.lines.injuries);
+  if (injuries.disabled && el('span').value === 'injuries') el('span').value = 'season';
   const dates = b.dates.map((d) => [d, dayLabel(d)]);
   fill('first', dates);
   fill('last', dates.slice().reverse());
@@ -316,7 +320,9 @@ function renderBoard() {
       Number.isFinite(base) &&
       el('span').value !== 'season' &&
       !p.fallback;
-    cell(fmt(mins ?? null), delta ? signed(Math.round((mins - base) * 10) / 10) : '');
+    const change = delta ? Math.round((mins - base) * 10) / 10 : 0;
+    const out = change > 0 && p.line.out?.length ? ' · ' + p.line.out.join(', ') + ' out' : '';
+    cell(fmt(mins ?? null), delta ? signed(change) + out : '');
     cell(starts.length + ' / ' + games.length, starts.map(shortDay).join(' '));
     cell(signed(net)).className = net > 0 ? 'gain' : '';
   }

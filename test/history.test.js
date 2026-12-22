@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openHistory } from '../espn/history.js';
 import { fetchDashboard } from '../espn/sync.js';
+import { absenceModel } from '../espn/absences.js';
 
 const cfg = { leagueId: 42, teamId: 1, season: 2027 };
 const tip = Date.parse('2027-03-15T23:00Z');
@@ -79,7 +80,9 @@ function sync(data, history, now) {
       ? Response.json({ players: data.results })
       : new Response('', { status: 503 });
   };
-  return fetchDashboard(cfg, request, now, history).then((league) => ({ league, seen }));
+  // With no game logs, the injury forecast equals the season average.
+  const model = async () => absenceModel([]);
+  return fetchDashboard(cfg, request, now, history, model).then((league) => ({ league, seen }));
 }
 const box = (id, fp, minutes) => ({
   player: {
@@ -130,6 +133,7 @@ test('the last forecast before tipoff is scored, on player-games every method co
       ['15', 8, -8, 5],
       ['7', 9, -9, 5],
       ['season', 10, -10, 5],
+      ['injuries', 10, -10, 5],
     ],
   );
   assert.equal((await sync(data, history, at(9))).seen.length, 0, 'each result is fetched once');

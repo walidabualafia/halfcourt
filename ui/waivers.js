@@ -23,7 +23,7 @@ export function bestLineup(players, slots) {
 
 const sum = (starters) => starters.reduce((n, p) => n + p.rate, 0);
 const round = (n) => Math.round(n * 100) / 100;
-const unavailable = new Set([
+export const unavailable = new Set([
   'OUT',
   'INJURY_RESERVE',
   'SUSPENSION',

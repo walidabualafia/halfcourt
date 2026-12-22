@@ -45,6 +45,7 @@
                   <option value="7">Last 7 days</option>
                   <option value="15">Last 15 days</option>
                   <option value="30">Last 30 days</option>
+                  <option value="injuries">Season + injuries</option>
                 </select></label
               >
               <label>Optimize<select id="metric"></select></label>
@@ -88,6 +89,11 @@
                 average and the change from the season. Missing recent averages fall back to season
                 averages. Injured reserve and unavailable players sit out. Day-to-day players are
                 assumed available.
+              </p>
+              <p>
+                Season + injuries starts from the season average and moves minutes toward or away
+                from a player depending on which regular teammates ESPN lists as out, compared with
+                the player's games so far. It assumes they stay out for the whole window.
               </p>
               <p>
                 Assumes daily moves and a successful pickup by the first selected date. Check ESPN

@@ -1,6 +1,6 @@
+import { absenceModel, adjust, horizon, minGames } from './absences.js';
+
 // Replay the season. Every forecast uses only games played by the day it was made.
-const horizon = 7; // The planner looks one to seven days ahead.
-const minGames = 5;
 const mean = (list, key) => list.reduce((n, g) => n + g[key], 0) / list.length;
 
 // ESPN's "last 7 days" covers today and the seven days before it.
@@ -35,15 +35,32 @@ export const methods = [
       return { fp: (minutes * season.fp) / season.minutes, minutes };
     },
   },
+  {
+    key: 'injuries',
+    label: 'Season + injuries',
+    forecast: (games, made, gains) => adjust(average(games), gains.known),
+  },
+  {
+    // Not usable in practice. Shows the most that better injury news could add.
+    key: 'perfect',
+    label: 'Season + perfect injury news',
+    hypothetical: true,
+    forecast: (games, made, gains) => adjust(average(games), gains.perfect),
+  },
 ];
 
-// logs: one list of { period, fp, minutes } per player, oldest first. depth: how many players the league rosters.
-export function backtest(logs, depth) {
-  const last = Math.max(0, ...logs.flat().map((g) => g.period));
+// players: the shape described in absences.js. depth: how many players the league rosters.
+export function backtest(players, depth) {
+  const model = absenceModel(players);
+  const last = Math.max(0, ...players.flatMap((p) => p.games.map((g) => g.period)));
   const samples = [];
   for (let made = 1; made < last; made++) {
-    const known = logs
-      .map((log, player) => ({ player, log, games: log.filter((g) => g.period <= made) }))
+    const known = players
+      .map((player) => ({
+        player,
+        log: player.games,
+        games: player.games.filter((g) => g.period <= made),
+      }))
       .filter(({ games }) => games.length >= minGames);
     // Rank on what was known that day. Today's rosters would favor players who broke out since.
     const top = new Set(
@@ -56,39 +73,51 @@ export function backtest(logs, depth) {
     for (const { player, log, games } of known) {
       const targets = log.filter((g) => g.period > made && g.period <= made + horizon);
       if (!targets.length) continue;
-      const forecasts = methods.map((m) => m.forecast(games, made));
-      for (const g of targets)
+      const team = games.at(-1).team;
+      const knownGain = model.gainThen(player, team, made);
+      for (const g of targets) {
+        const gains = {
+          known: knownGain,
+          perfect: g.team === team ? model.gainKnowing(player, team, made, g.period) : 0,
+        };
+        const forecasts = methods.map((m) => m.forecast(games, made, gains));
         samples.push({
           player,
           top: top.has(player),
           ahead: g.period - made,
           actual: g,
           forecasts,
-          id: player + ':' + g.period,
+          id: player.id + ':' + g.period,
         });
+      }
     }
   }
   return {
     top: summarize(samples.filter((s) => s.top)),
     all: summarize(samples),
+    // Picked by the forecast itself, before the result was known.
+    boosted: summarize(samples.filter((s) => s.forecasts[boost].fp - s.forecasts[0].fp >= 1)),
   };
 }
+
+const boost = methods.findIndex((m) => m.key === 'injuries');
 
 function summarize(samples) {
   if (!samples.length) return null;
   const miss = (s, i) => Math.abs(s.forecasts[i].fp - s.actual.fp);
   const over = (list, value) => list.reduce((n, s) => n + value(s), 0) / list.length;
   const next = samples.filter((s) => s.ahead === 1);
-  const rows = methods.map(({ key, label }, i) => ({
+  const rows = methods.map(({ key, label, hypothetical = false }, i) => ({
     key,
     label,
+    hypothetical,
     index: i,
     miss: over(samples, (s) => miss(s, i)),
     next: next.length ? over(next, (s) => miss(s, i)) : null,
     bias: over(samples, (s) => s.forecasts[i].fp - s.actual.fp),
     minutes: over(samples, (s) => Math.abs(s.forecasts[i].minutes - s.actual.minutes)),
   }));
-  rows.sort((a, b) => a.miss - b.miss);
+  rows.sort((a, b) => a.hypothetical - b.hypothetical || a.miss - b.miss);
   const best = rows[0].index;
   // One player supplies many overlapping samples. Group by player so the
   // margin of error reflects the number of players, not the number of rows.
