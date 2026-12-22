@@ -1,28 +1,10 @@
 # Setup and operations
 
-## Create the GitHub project
+This guide covers releasing Halfcourt and running it on your own Linux host. To work on the code, start with [Contributing](CONTRIBUTING.md).
 
-Unzip the distribution. The archive has a clean source tree, including the hidden `.github` directory. Run these commands on your Mac from the extracted directory. If you cloned an existing repository, skip the initialization and creation commands.
+Commands and image names use this repository. If you deploy a fork, replace the owner with yours.
 
-```bash
-make test
-git init -b main
-git add .
-git status --short
-git commit -m "Build the Halfcourt waiver planner and Jetson deployment"
-gh auth status
-```
-
-If necessary, run `gh auth login` and confirm the account. For an existing classic OAuth login, pushing workflow files may require `gh auth refresh -h github.com -s workflow`. Review the staged source before publication. This next command creates a **public** repository on the active account. Choose `--private` instead if desired.
-
-```bash
-gh repo create halfcourt --public --source=. --remote=origin --push \
-  --description "Fantasy basketball waiver planner with a shared scoring engine and a reproducible Jetson deployment"
-```
-
-If the remote already exists, inspect it first. For an empty remote, use `git remote add origin <url>` and `git push -u origin main`. Never force-push over an existing project.
-
-### Make the demo visible
+## Set up your fork
 
 1. In the repository, open **Settings → Pages → Deploy from a branch**. Select **main** and **/docs**. Save, then check the URL GitHub shows. For an account with a custom Pages domain, use that URL.
 2. Add the demo URL to the repository's **About** section. Pin the repository from **Your profile → Customize your pins**.
@@ -31,18 +13,6 @@ If the remote already exists, inspect it first. For an empty remote, use `git re
 Only the static demo belongs on Pages. Never add private configuration there. Keep the Jetson off the list of GitHub Actions runners and store SSH keys on the operator's computer.
 
 ## Develop
-
-```bash
-git switch -c feature/league-import
-make dev
-# In a second terminal, after editing
-make test
-git add -p
-# Explicitly stage any new files as well.
-git commit -m "Import a sample league roster"
-git push -u origin HEAD
-gh pr create --fill
-```
 
 Use Node.js 26. A checkout runs without an install step. The development server binds to loopback on port 8080. For a local container smoke test use `make image` and `docker run --rm -p 127.0.0.1:18080:8080 halfcourt:dev` on a trusted machine with Docker Engine 28 or newer.
 
