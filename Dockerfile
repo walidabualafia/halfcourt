@@ -1,5 +1,5 @@
 # All files are portable JS. No architecture-specific build steps.
-FROM node:24-alpine
+FROM node:26-alpine
 WORKDIR /app
 ENV NODE_ENV=production BIND_ADDRESS=0.0.0.0 PORT=8080
 COPY package.json server.js ./
