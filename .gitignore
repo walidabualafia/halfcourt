@@ -1,0 +1,17 @@
+.DS_Store
+.env
+.env.*
+*.pem
+*.key
+*.retry
+*.log
+*.sqlite*
+*.db
+node_modules/
+.venv/
+.ansible/
+.local/
+data/
+models/
+coverage/
+infra/inventory.local*

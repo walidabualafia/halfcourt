@@ -1,0 +1,14 @@
+{
+  "name": "halfcourt",
+  "private": true,
+  "type": "module",
+  "description": "Fantasy basketball waiver decisions based on starts that fit your lineup.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node --watch server.js",
+    "start": "node server.js",
+    "test": "node --test"
+  }
+}

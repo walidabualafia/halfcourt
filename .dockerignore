@@ -1,0 +1,10 @@
+**
+!package.json
+!server.js
+!docs/
+docs/**
+!docs/index.html
+!docs/engine.js
+!docs/app.js
+!docs/app.css
+!docs/example.json

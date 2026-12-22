@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Halfcourt • Fantasy basketball waiver planner</title>
+    <link rel="stylesheet" href="./app.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="kicker">FANTASY BASKETBALL &nbsp; / &nbsp; LINEUP LAB</div>
+        <h1>Which pickup actually fits?</h1>
+        <p>Compare one waiver move against keeping your player. Only open lineup slots count.</p>
+      </header>
+      <section id="hc-week" aria-label="Waiver planner">
+        <div class="hc-top">
+          <div class="hc-name">
+            <span class="hc-word">Halfcourt</span><span aria-hidden="true">/</span> Waiver desk
+          </div>
+          <div class="hc-tag">Sample week</div>
+        </div>
+        <div class="hc-main">
+          <div class="hc-flex" aria-live="polite">
+            <div>
+              <div class="hc-eyebrow">H2H points · One move</div>
+              <div class="hc-headline" id="hc-pick"></div>
+              <div id="hc-gain" class="hc-sub"></div>
+            </div>
+            <div class="hc-result">
+              <div class="hc-eyebrow">Projected margin</div>
+              <div id="hc-margin" class="hc-headline"></div>
+              <div id="hc-before" class="hc-sub"></div>
+            </div>
+          </div>
+          <div class="hc-flex hc-rule">
+            <div>
+              <div class="hc-person"><span id="hc-role"></span></div>
+              <div class="hc-note"><span id="hc-rate"></span></div>
+            </div>
+            <div class="hc-roles" role="group" aria-label="Projected minutes">
+              <button type="button" data-min="24" aria-pressed="true">Reserve · 24 min</button>
+              <button type="button" data-min="34" aria-pressed="false">Starter · 34 min</button>
+            </div>
+          </div>
+          <div class="hc-grid hc-days" id="hc-days">
+            <div class="hc-left">
+              <div class="hc-person">Last utility slot</div>
+              <div class="hc-note">Select a day to change</div>
+            </div>
+            <div class="hc-right">Weekly<br />points</div>
+          </div>
+          <div id="hc-results"></div>
+          <div class="hc-key">
+            <span><i class="hc-dot"></i>Scoring start</span><span><s>24</s> Benched</span
+            ><span>— No game</span>
+          </div>
+        </div>
+        <div class="hc-foot"><span id="hc-info"></span></div>
+      </section>
+      <details>
+        <summary>Edit projections and game days</summary>
+        <p>
+          The first player is yours. Days run from Monday (0) to Sunday (6). Rate is fantasy points
+          per minute. Margin excludes this slot. Edits stay in this tab.
+        </p>
+        <label for="scenario">Weekly scenario · JSON</label>
+        <textarea id="scenario" spellcheck="false" rows="12"></textarea>
+        <button type="button" id="apply">Use projections</button>
+        <button type="button" id="reset">Restore sample</button>
+      </details>
+      <p id="status" role="status"></p>
+      <footer>Sample projections only · No live roster or injury feed</footer>
+    </main>
+  </body>
+</html>

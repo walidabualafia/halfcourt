@@ -1,0 +1,14 @@
+name: halfcourt
+services:
+  app:
+    image: "{{ halfcourt_image }}"
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:18080:8080"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    pids_limit: 80
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid,nodev

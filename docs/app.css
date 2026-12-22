@@ -1,0 +1,396 @@
+:root {
+  color-scheme: light dark;
+  --fg: light-dark(#191a21, #f1f2f3);
+  --muted: light-dark(#5c606b, #bbbec7);
+  --wine: light-dark(#791c39, #f2adba);
+  --paper: light-dark(#fff, #19191a);
+  --edge: light-dark(#d7d9de, #3a3d45);
+}
+body {
+  margin: 0;
+  background: light-dark(#f6f6f4, #101112);
+  color: var(--fg);
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+}
+main {
+  max-width: 920px;
+  width: 94%;
+  margin: clamp(22px, 6vh, 76px) auto;
+}
+header {
+  margin: 0 0 28px;
+}
+.kicker {
+  color: var(--wine);
+  letter-spacing: 0.14em;
+  font-weight: 750;
+  font-size: 11px;
+}
+h1 {
+  font-size: clamp(27px, 4vw, 42px);
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+  margin: 10px 0;
+}
+p {
+  margin: 8px 0 14px;
+  color: var(--muted);
+}
+details {
+  margin-top: 18px;
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  padding: 14px 18px;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  font: 14px/1.5 monospace;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--edge);
+  margin: 8px 0;
+}
+details button {
+  font: inherit;
+  border: 0;
+  cursor: pointer;
+  padding: 10px 12px;
+  margin: 6px 4px 0 0;
+  border-radius: 7px;
+}
+#apply {
+  color: var(--paper);
+  background: var(--fg);
+}
+footer {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+  margin-top: 22px;
+}
+#hc-week .hc-person,
+#hc-week .hc-headline {
+  overflow-wrap: anywhere;
+}
+#hc-week .hc-roles[hidden] {
+  display: none;
+}
+
+#hc-week {
+  color-scheme: light dark;
+  --paper: light-dark(#fff, #19191a);
+  --ink: light-dark(#18191c, #f6f5f2);
+  --sub: light-dark(#62636b, #b4b4bb);
+  --line: light-dark(#dedfe2, #39393d);
+  --dust: light-dark(#f4f4f5, #27272a);
+  --wine: light-dark(#791c39, #f2adba);
+  --blush: light-dark(#f9edf0, #39252d);
+  --pos: light-dark(#116456, #84d7c0);
+  --mint: light-dark(#dff2e9, #173c32);
+  color: var(--ink);
+  background: var(--paper);
+  font:
+    14px/1.4 -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+#hc-week * {
+  box-sizing: border-box;
+}
+#hc-week .hc-top,
+#hc-week .hc-flex,
+#hc-week .hc-key {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#hc-week .hc-top {
+  padding: 15px 22px;
+  border-bottom: 1px solid var(--line);
+}
+#hc-week .hc-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 680;
+  font-size: 16px;
+  letter-spacing: -0.4px;
+}
+#hc-week .hc-word {
+  color: var(--wine);
+  font-size: 19px;
+  letter-spacing: -0.9px;
+  font-style: italic;
+  font-weight: 800;
+}
+#hc-week .hc-tag {
+  font-size: 11px;
+  line-height: 20px;
+  border-radius: 5px;
+  background: var(--dust);
+  padding: 1px 7px;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  font-weight: 650;
+  color: var(--sub);
+}
+#hc-week .hc-main {
+  padding: 21px 22px 16px;
+}
+#hc-week .hc-eyebrow {
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+  color: var(--sub);
+}
+#hc-week .hc-headline {
+  font-size: clamp(21px, 3.2cqw, 29px);
+  font-weight: 680;
+  letter-spacing: -0.9px;
+  line-height: 1.23;
+  margin: 5px 0;
+}
+#hc-week .hc-sub {
+  font-size: 13px;
+  color: var(--sub);
+}
+#hc-week .hc-result {
+  text-align: right;
+}
+#hc-week .hc-rule {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin-top: 18px;
+}
+#hc-week button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#hc-week .hc-roles {
+  display: flex;
+  padding: 3px;
+  gap: 2px;
+  background: var(--dust);
+  border-radius: 9px;
+}
+#hc-week .hc-roles button {
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--sub);
+  border-radius: 6px;
+}
+#hc-week .hc-roles button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+#hc-week .hc-grid {
+  display: grid;
+  grid-template-columns: minmax(182px, 2.4fr) repeat(7, minmax(0, 1fr)) minmax(62px, 1fr);
+  gap: 6px;
+  align-items: center;
+  text-align: center;
+}
+#hc-week .hc-days {
+  margin: 20px 0 6px;
+  color: var(--sub);
+  font-size: 12px;
+}
+#hc-week .hc-left {
+  text-align: left;
+}
+#hc-week .hc-right {
+  text-align: right;
+}
+#hc-week .hc-day {
+  padding: 6px 0;
+  font-size: 12px;
+  border-radius: 7px;
+  background: var(--dust);
+  color: var(--sub);
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+#hc-week .hc-day[aria-pressed='true'] {
+  background: var(--mint);
+  color: var(--pos);
+}
+#hc-week .hc-day:hover {
+  box-shadow: inset 0 0 0 1px var(--sub);
+}
+#hc-week .hc-day strong {
+  font-size: 12px;
+  font-weight: 640;
+}
+#hc-week .hc-row {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+#hc-week .hc-person {
+  font-weight: 610;
+  font-size: 14px;
+  letter-spacing: -0.2px;
+}
+#hc-week .hc-note {
+  font-size: 12px;
+  color: var(--sub);
+  margin-top: 3px;
+}
+#hc-week .hc-play,
+#hc-week .hc-miss,
+#hc-week .hc-off {
+  padding: 10px 0;
+  font-size: 13px;
+  font-weight: 550;
+  border-radius: 6px;
+}
+#hc-week .hc-play {
+  background: var(--mint);
+  color: var(--pos);
+}
+#hc-week .hc-miss {
+  background: var(--dust);
+  color: var(--sub);
+  text-decoration: line-through;
+}
+#hc-week .hc-off {
+  color: var(--sub);
+}
+#hc-week .hc-total {
+  font-size: 16px;
+  font-weight: 650;
+}
+#hc-week .hc-best {
+  color: var(--wine);
+}
+#hc-week .hc-key {
+  justify-content: flex-start;
+  gap: 15px;
+  font-size: 12px;
+  color: var(--sub);
+  padding-top: 13px;
+}
+#hc-week .hc-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+#hc-week .hc-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--pos);
+}
+#hc-week .hc-foot {
+  background: var(--dust);
+  font-size: 12px;
+  color: var(--sub);
+  padding: 12px 22px;
+}
+#hc-week .hc-mobile {
+  display: none;
+}
+@container (max-width:720px) {
+  #hc-week .hc-top,
+  #hc-week .hc-foot {
+    padding: 12px;
+  }
+  #hc-week .hc-main {
+    padding: 14px 12px;
+  }
+  #hc-week .hc-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+  }
+  #hc-week .hc-grid .hc-left {
+    grid-column: 1/6;
+    text-align: left;
+  }
+  #hc-week .hc-grid .hc-right {
+    grid-column: 6/8;
+    grid-row: 1;
+  }
+  #hc-week .hc-row .hc-note {
+    margin: 0;
+  }
+  #hc-week .hc-days .hc-left {
+    grid-column: 1/-1;
+    margin-bottom: 4px;
+  }
+  #hc-week .hc-days .hc-right {
+    display: none;
+  }
+  #hc-week .hc-days {
+    margin-top: 14px;
+  }
+  #hc-week .hc-play,
+  #hc-week .hc-miss,
+  #hc-week .hc-off {
+    padding: 7px 0;
+    font-size: 12px;
+  }
+  #hc-week .hc-person {
+    font-size: 14px;
+  }
+  #hc-week .hc-result {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    text-align: left;
+    flex-wrap: wrap;
+  }
+  #hc-week .hc-result .hc-headline {
+    font-size: 17px;
+    margin: 0;
+  }
+  #hc-week .hc-result .hc-eyebrow {
+    font-size: 12px;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  #hc-week .hc-roles {
+    width: 100%;
+  }
+  #hc-week .hc-roles button {
+    flex: 1;
+    padding: 10px 2px;
+  }
+  #hc-week .hc-key {
+    gap: 9px;
+  }
+  #hc-week .hc-mobile {
+    display: inline;
+  }
+  #hc-week .hc-wide {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  #hc-week button {
+    min-height: 44px;
+  }
+}

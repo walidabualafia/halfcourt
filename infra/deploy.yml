@@ -1,0 +1,123 @@
+---
+- name: Reconcile the private Halfcourt service
+  hosts: halfcourt
+  gather_facts: true
+  gather_subset: [min]
+  vars:
+    app_dir: "{{ ansible_facts['env']['HOME'] }}/.local/share/halfcourt"
+    manifest: "{{ app_dir }}/compose.yaml"
+    up_args:
+      - docker
+      - compose
+      - --file
+      - "{{ manifest }}"
+      - up
+      - --detach
+      - --wait
+      - --wait-timeout
+      - '60'
+      - --pull
+      - missing
+  tasks:
+    - name: Require an immutable GHCR release
+      ansible.builtin.assert:
+        that:
+          - halfcourt_image | default('') is match('^ghcr[.]io/[a-z0-9_.-]+/[a-z0-9_.-]+@sha256:[a-f0-9]{64}$')
+        fail_msg: Pin the release digest first. See the deployment guide.
+
+    - name: Check Docker Engine and daemon access
+      ansible.builtin.command:
+        argv: [docker, version, --format, !unsafe "{{.Server.Version}}"]
+      changed_when: false
+      check_mode: false
+      register: engine
+
+    - name: Check Compose availability
+      ansible.builtin.command: docker compose version --short
+      register: compose
+      changed_when: false
+      check_mode: false
+
+    - name: Check support for loopback publishing and health waits
+      ansible.builtin.assert:
+        that:
+          - (engine.stdout | trim).split('.')[0] | int >= 28
+          - (compose.stdout | trim | regex_replace('^v', '') | regex_search('^[0-9.]+')) is version('2.20', '>=')
+        fail_msg: Use Docker Engine 28+ and the Compose plugin 2.20+ on this target.
+
+    - name: Create private project directory
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        mode: '0700'
+
+    - name: Read existing deployment metadata
+      ansible.builtin.stat:
+        path: "{{ manifest }}"
+      register: previous
+
+    - name: Retain previous manifest for this run
+      ansible.builtin.slurp:
+        src: "{{ manifest }}"
+      register: backup
+      when: previous.stat.exists
+
+    - name: Stage immutable release before touching running service
+      ansible.builtin.command:
+        argv: [docker, pull, "{{ halfcourt_image }}"]
+      register: pulled
+      changed_when: "'Downloaded newer image' in pulled.stdout"
+      when: not ansible_check_mode
+
+    - name: Apply and verify one release
+      block:
+        - name: Install the desired Compose definition
+          ansible.builtin.template:
+            src: compose.yaml.j2
+            dest: "{{ manifest }}"
+            mode: '0600'
+            validate: 'docker compose --project-name halfcourt --file %s config --quiet'
+
+        - name: Reconcile containers and wait for their health checks
+          ansible.builtin.command:
+            argv: "{{ up_args }}"
+          register: rollout
+          changed_when: "rollout.stderr is search('Creating|Recreating|Starting|Started')"
+          when: not ansible_check_mode
+
+        - name: Verify the published service through its loopback port
+          ansible.builtin.uri:
+            url: http://127.0.0.1:18080/healthz
+            use_proxy: false
+            return_content: true
+            timeout: 4
+          register: health
+          failed_when: health.status != 200 or not (health.json.ok | default(false))
+          when: not ansible_check_mode
+      rescue:
+        - name: Restore last manifest if available
+          ansible.builtin.copy:
+            content: "{{ backup.content | b64decode }}"
+            dest: "{{ manifest }}"
+            mode: '0600'
+          when: previous.stat.exists
+
+        - name: Restart the prior release and wait for health
+          ansible.builtin.command:
+            argv: "{{ up_args }}"
+          when: previous.stat.exists and not ansible_check_mode
+
+        - name: Stop a failed first installation
+          ansible.builtin.command:
+            argv: [docker, compose, --file, "{{ manifest }}", down]
+          when: not previous.stat.exists and not ansible_check_mode and rollout is defined
+
+        - name: Remove failed first manifest
+          ansible.builtin.file:
+            path: "{{ manifest }}"
+            state: absent
+          when: not previous.stat.exists and not ansible_check_mode
+
+        - name: Report failed change
+          ansible.builtin.fail:
+            msg: "Release failed. {{ 'Previous manifest restored.' if previous.stat.exists else 'No previous deployment existed.' }}"

@@ -1,0 +1,36 @@
+name: Check
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Test the shared scoring engine and HTTP API
+        run: docker run --rm --network none -v "$PWD:/src:ro" -w /src node:24-alpine node --test
+      - name: Validate the target configuration
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ansible"
+          "$RUNNER_TEMP/ansible/bin/pip" install -r infra/requirements.txt
+          "$RUNNER_TEMP/ansible/bin/ansible-playbook" -i infra/inventory.ini infra/deploy.yml --syntax-check
+      - name: Build and smoke-test the service with production restrictions
+        run: |
+          docker build --tag halfcourt:ci .
+          sed 's|{{ halfcourt_image }}|halfcourt:ci|' infra/compose.yaml.j2 > "$RUNNER_TEMP/compose.yaml"
+          export COMPOSE_FILE="$RUNNER_TEMP/compose.yaml"
+          trap 'docker compose down' EXIT
+          docker compose config --quiet
+          docker compose up --wait --wait-timeout 60 --pull never
+          curl --fail --silent --show-error http://127.0.0.1:18080/healthz
+          curl --fail --silent --show-error --json @docs/example.json http://127.0.0.1:18080/api/evaluate |
+            jq -e '.gain == 19.2 and .recommended == "Toumani Camara"'
