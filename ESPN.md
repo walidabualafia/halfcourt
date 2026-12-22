@@ -13,11 +13,26 @@ In Safari, enable **Safari → Settings → Advanced → Show features for web d
 
 The setup script saves plaintext JSON under `~/.config/halfcourt/espn.json` with mode 0600 in a dedicated 0700 directory. Keep the directory private and outside synced folders. Anyone with access to your user account or root can read the file. Review code and release images before granting them access.
 
+## Compare a potential pickup
+
+If you already have a working sync, stop the previous server, switch to this checkout, run `make espn` and reload the league page. It reuses the existing local configuration.
+
+1. Under **Waiver planner**, select a player you would consider dropping or an empty spot if shown. Changing the team in the standings only changes the roster viewer. The planner always uses your team.
+2. Choose **Free agents** or **Waiver claims**. Select dates within the next seven full Eastern calendar days, beginning tomorrow. For a single day set both dates to that day. For a claim, choose a window after expected clearance. The default seven days can span matchups.
+3. Choose the season or a trailing 7, 15 or 30 days. H2H points uses ESPN's applied fantasy averages. In categories, select one supported positive counting stat such as rebounds. This is a single-category scenario. Percentage categories, turnovers and overall category win probabilities are outside this model.
+4. Check **Net**, **Starts** and the sample size (GP). Net is the difference in total estimated production across all starters versus keeping the roster. A new player with three games may get only one start on a crowded schedule. The minutes column shows average minutes and, for a recent split, the difference from the season.
+
+The server requests up to 500 pool entries by ownership and a separate public NBA schedule on each refresh. Only league requests use session cookies. The board excludes rostered players, known unavailable players, candidates without games or a usable average and players who cannot fit a starting slot. An unavailable feed disables the comparison while leaving a successful roster refresh intact.
+
+The optimizer assigns players to eligible starting slots for each day. It can move a flexible player between positions and substitute a bench player when a starter is dropped. It uses historical rates and assumes daily lineup changes. Missing recent averages fall back to the season when available. The board identifies omitted roster players. It treats day-to-day players as available and assumes out players stay out for the window. An injury flag is not a return-date forecast.
+
+Confirm acquisition limits, roster caps, game limits, lineup locks, claim timing and drop eligibility in ESPN. Comparisons assume one successful swap before the window starts. They ignore the longer-term value of the dropped player and cannot change your team.
+
 ## Refresh and troubleshooting
 
 - The server reads the file on startup and every 30 minutes while running. Browser reloads use the in-memory snapshot. The page checks the server every minute. A failed refresh keeps the last successful result and displays a warning. Restarting clears it.
 - If ESPN denies access, check your membership and season. Sign in again and run `make espn-config` to replace expired values. Stop and restart `make espn` for an immediate retry. There is no automatic login or renewal.
-- The league view uses head-to-head points or categories won where available. Other formats can show rosters without matchup scores. Averages are ESPN season results when available. The planner at `/` still uses its own inputs. No free agents or forecasts are imported.
+- The league view uses head-to-head points or categories won where available. Other formats can show rosters without matchup scores. Averages are ESPN season results when available. The planner at `/` still uses its own inputs. The sample planner remains independent of the private league board.
 - `make dev` runs without ESPN by default. GitHub Pages serves only the static demo. The local API has no user authentication. Keep it on a trusted host with loopback-only publishing. Local processes and users may access league data.
 
 ## Run continuously on Jetson

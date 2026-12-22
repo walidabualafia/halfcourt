@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { createSync, readConfig, fetchLeague } from './espn/sync.js';
+import { createSync, readConfig, fetchDashboard } from './espn/sync.js';
 import { evaluate } from './docs/engine.js';
 
 const assets = new Map([
@@ -15,6 +15,7 @@ const assets = new Map([
 
 const leaguePages = new Map([
   ['/league', ['league.html', 'text/html']],
+  ['/waivers.js', ['waivers.js', 'text/javascript']],
   ['/league.js', ['league.js', 'text/javascript']],
   ['/league.css', ['league.css', 'text/css']],
 ]);
@@ -87,7 +88,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const port = Number(process.env.PORT ?? 8080);
   const host = process.env.BIND_ADDRESS ?? '127.0.0.1';
   const file = process.env.HALFCOURT_ESPN_FILE;
-  const sync = file ? createSync(async () => fetchLeague(await readConfig(file))) : null;
+  const sync = file ? createSync(async () => fetchDashboard(await readConfig(file))) : null;
   const app = makeServer(sync).listen(port, host, () => {
     sync?.start();
     console.log('Halfcourt listening on ' + host + ':' + port + (sync ? '/league' : ''));

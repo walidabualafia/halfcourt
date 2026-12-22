@@ -1,3 +1,4 @@
+import { compare } from './waivers.js';
 const el = (id) => document.getElementById(id);
 const show = (id, text) => {
   el(id).textContent = text;
@@ -101,6 +102,7 @@ function populate(value) {
         : league.acquisitionLimit,
   );
   renderTeam();
+  loadBoard();
   el('content').hidden = false;
 }
 teams.onchange = renderTeam;
@@ -131,4 +133,179 @@ async function refresh() {
     setTimeout(refresh, delay);
   }
 }
+
+const dayLabel = (date) =>
+  new Intl.DateTimeFormat('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(date + 'T12:00Z'));
+const shortDay = (date) =>
+  ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(date + 'T12:00Z').getUTCDay()];
+const signed = (n) => (n > 0 ? '+' : '') + fmt(n);
+let rowLimit = 10;
+
+function fill(id, choices) {
+  const select = el(id),
+    prev = select.value;
+  select.replaceChildren(...choices.map(([v, title]) => new Option(title, String(v))));
+  if (choices.some(([v]) => String(v) === prev)) select.value = prev;
+}
+
+function loadBoard() {
+  const b = league.board;
+  const mine = league.teams.find((t) => t.id === league.teamId);
+  show('myTeam', mine.name + ' · Your roster');
+  show(
+    'limitLabel',
+    league.dailyLimit ? 'Acquisition limit per scoring period' : 'Acquisition limit per matchup',
+  );
+  el('planner').hidden = !b || b.weeklyLock;
+  el('comparison').hidden = true;
+  if (!b || b.weeklyLock) {
+    show(
+      'boardNote',
+      b?.weeklyLock
+        ? 'Weekly lineups cannot be optimized with daily moves.'
+        : league.boardError || 'Waiting for player data.',
+    );
+    return;
+  }
+  show(
+    'boardNote',
+    'Choose a player to compare against keeping your current lineup. ' +
+      b.scanned +
+      ' ESPN pool entries checked.',
+  );
+  const spots = b.roster.filter((p) => p.droppable).map((p) => [p.id, p.name + ' · ' + p.nba]);
+  if (b.openSpot) spots.unshift([0, 'Use empty spot']);
+  fill('drop', [['', 'Choose a spot…'], ...spots]);
+  fill(
+    'metric',
+    b.measures.map((m) => [m.key, m.label]),
+  );
+  const dates = b.dates.map((d) => [d, dayLabel(d)]);
+  fill('first', dates);
+  fill('last', dates.slice().reverse());
+  if (el('last').value < el('first').value) el('last').value = b.dates.at(-1);
+  renderBoard();
+}
+
+function renderBoard() {
+  const b = league.board;
+  if (!b || b.weeklyLock) return;
+  const claim = el('pool').value === 'WAIVERS';
+  const limit = league.acquisitionLimit;
+  const rules = [];
+  if (el('metric').value !== 'fp')
+    rules.push('One counting stat at a time. Other categories can decline.');
+  if (limit !== null && limit >= 0) {
+    if (b.dailyLimit)
+      rules.push(
+        limit +
+          (limit === 1 ? ' add' : ' adds') +
+          ' per scoring period. Check remaining eligibility in ESPN.',
+      );
+    else if (b.used !== null)
+      rules.push(Math.max(0, limit - b.used) + ' of ' + limit + ' adds left this matchup.');
+    else rules.push('Matchup limit ' + limit + '. Check remaining adds in ESPN.');
+  }
+  if (claim) rules.push('Hypothetical claims only. Set the start date after waiver clearance.');
+  if (!b.dailyLimit && limit !== null && limit >= 0 && (b.used ?? 0) >= limit)
+    rules.push('Limit reached. Comparisons are hypothetical.');
+  show('limits', rules.join(' '));
+  el('limits').hidden = !rules.length;
+  const selected = el('drop').value;
+  el('comparison').hidden = selected === '';
+  if (selected === '') return;
+  const key = el('metric').value;
+  const unit = b.measures.find((m) => m.key === key).label;
+  const { rows, keep, cost, dropStarts, out, missing, fallback } = compare(b, {
+    drop: Number(selected),
+    key,
+    span: el('span').value,
+    first: b.dates.indexOf(el('first').value),
+    last: b.dates.indexOf(el('last').value),
+    status: el('pool').value,
+    search: el('search').value,
+  });
+  const top = rows[0];
+  const prefix = el('search').value.trim() ? 'Filtered results · ' : '';
+
+  const note = top
+    ? top.net > 0
+      ? top.player.name + ' · ' + signed(top.net) + ' ' + unit + ' vs. keeping your lineup'
+      : 'Keeping your lineup matches or beats these options.'
+    : 'No matching players with games and averages in this window.';
+  show('insight', prefix + note);
+  const detail = document.createElement('small');
+  detail.textContent =
+    'Current lineup ' +
+    fmt(keep) +
+    ' ' +
+    unit +
+    ' · Spot contributes ' +
+    fmt(cost) +
+    ' ' +
+    unit +
+    ' across ' +
+    dropStarts +
+    ' starts';
+  el('insight').append(detail);
+  show('count', Math.min(rowLimit, rows.length) + ' of ' + rows.length + ' options');
+  show('perGame', unit + '/G');
+  const table = el('rankings');
+  table.replaceChildren();
+  el('more').hidden = rows.length <= rowLimit;
+  for (const { player: p, net, starts, games } of rows.slice(0, rowLimit)) {
+    const row = table.insertRow();
+    function cell(primary, secondary) {
+      const td = row.insertCell();
+      td.textContent = primary;
+      if (secondary) {
+        const sub = document.createElement('small');
+        sub.textContent = secondary;
+        td.append(sub);
+      }
+      return td;
+    }
+    const flag = ['NORMAL', 'ACTIVE', 'HEALTHY'].includes(p.injury) ? '' : label(p.injury);
+    cell(p.name, [p.nba, p.positions.join('/'), flag].filter(Boolean).join(' · '));
+    cell(
+      fmt(p.rate),
+      [p.line.gp !== null ? p.line.gp + ' GP' : '', p.fallback ? 'Season' : '']
+        .filter(Boolean)
+        .join(' · '),
+    );
+    const mins = p.line.minutes,
+      base = p.lines.season?.minutes;
+    const delta =
+      Number.isFinite(mins) &&
+      Number.isFinite(base) &&
+      el('span').value !== 'season' &&
+      !p.fallback;
+    cell(fmt(mins ?? null), delta ? signed(Math.round((mins - base) * 10) / 10) : '');
+    cell(starts.length + ' / ' + games.length, starts.map(shortDay).join(' '));
+    cell(signed(net)).className = net > 0 ? 'gain' : '';
+  }
+  const extra = [];
+
+  if (out.length) extra.push('Assumed unavailable · ' + out.join(', '));
+  if (missing.length) extra.push('No usable average, excluded · ' + missing.join(', '));
+  if (fallback) extra.push('Season fallback for ' + fallback + ' roster players');
+  show('caveat', extra.join('. '));
+}
+for (const id of ['drop', 'pool', 'first', 'last', 'span', 'metric', 'search']) {
+  el(id).addEventListener(id === 'search' ? 'input' : 'change', () => {
+    if (el('last').value < el('first').value)
+      el(id === 'first' ? 'last' : 'first').value = el(id).value;
+    rowLimit = 10;
+    renderBoard();
+  });
+}
+el('more').onclick = () => {
+  rowLimit += 10;
+  renderBoard();
+};
 refresh();
