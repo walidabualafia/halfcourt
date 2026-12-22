@@ -1,4 +1,6 @@
-import { buildBoard, poolFilter } from './board.js';
+import { buildBoard, poolFilter, statLines } from './board.js';
+import { absenceModel, injuryLines } from './absences.js';
+import { unavailable } from '../ui/waivers.js';
 import { open } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { validateConfig, normalizeLeague, SyncError } from './league.js';
@@ -69,7 +71,8 @@ export async function fetchLeague(input, request = fetch) {
 
 // Games the player appeared in, oldest first.
 function gameLog(player, season) {
-  return (player.stats ?? [])
+  const position = player.defaultPositionId; // PG, SG, SF, PF, C from 1.
+  const games = (player.stats ?? [])
     .filter(
       (s) =>
         s.seasonId === season &&
@@ -78,12 +81,73 @@ function gameLog(player, season) {
         s.stats?.[40] > 0 &&
         Number.isFinite(s.appliedTotal),
     )
-    .map((s) => ({ period: s.scoringPeriodId, fp: s.appliedTotal, minutes: s.stats[40] }))
+    .map((s) => ({
+      period: s.scoringPeriodId,
+      team: s.proTeamId,
+      fp: s.appliedTotal,
+      minutes: s.stats[40],
+    }))
     .sort((a, b) => a.period - b.period);
+  return { id: player.id, group: position <= 2 ? 0 : position === 5 ? 2 : 1, games };
 }
 
-// Game logs for every rostered player and the most-owned free agents. Names
-// are dropped. Batches stay well below the response size limit.
+// Small batches limit peak memory. Each player's log is about 50 KB of JSON.
+async function readGameLogs(cfg, request, ids) {
+  const players = [];
+  for (let i = 0; i < ids.length; i += 40) {
+    const filter = {
+      players: {
+        filterIds: { value: ids.slice(i, i + 40) },
+        filterStatsForTopScoringPeriodIds: { value: 200 },
+      },
+    };
+    const batch = await readESPN(cfg, request, ['kona_player_info'], { filter });
+    if (!Array.isArray(batch?.players)) throw new SyncError('ESPN did not return game results.');
+    players.push(...batch.players.map((x) => gameLog(x?.player ?? {}, cfg.season)));
+  }
+  return players.filter((p) => p.games.length);
+}
+
+// Past games change once a day and are large, so reuse them between syncs. An
+// old model still beats none when ESPN fails. After a day, stop trusting it.
+export function createInjuryModel() {
+  const hour = 3600000;
+  let model = null,
+    builtAt = 0;
+  return async function get(cfg, request, ids, now) {
+    const age = now.getTime() - builtAt;
+    if (model && age < 6 * hour) return model;
+    try {
+      model = absenceModel(await readGameLogs(cfg, request, ids));
+      builtAt = now.getTime();
+    } catch (e) {
+      console.error('Injury model not refreshed:', e.message);
+      if (age > 24 * hour) model = null;
+    }
+    return model;
+  };
+}
+
+// ESPN's current view of every rostered player and the free-agent pool.
+function currentPlayers(raw, pool, season) {
+  const people = new Map();
+  const add = (p, status) => {
+    if (!Number.isSafeInteger(p?.id) || people.has(p.id)) return;
+    people.set(p.id, {
+      name: typeof p.fullName === 'string' ? p.fullName.trim().slice(0, 120) : '',
+      team: p.proTeamId,
+      out: unavailable.has(p.injuryStatus ?? status),
+      season: statLines(p, season, [{ key: 'fp' }]).season,
+    });
+  };
+  for (const t of raw.teams)
+    for (const e of t.roster?.entries ?? [])
+      add(e.playerPoolEntry?.player ?? e.player, e.injuryStatus);
+  for (const item of pool.players) add(item?.player);
+  return people;
+}
+
+// Game logs for every rostered player and the most-owned free agents.
 export async function fetchGameLogs(input, request = fetch) {
   const cfg = validateConfig(input);
   const raw = await readESPN(cfg, request, leagueViews);
@@ -94,19 +158,7 @@ export async function fetchGameLogs(input, request = fetch) {
   const pool = await readESPN(cfg, request, ['kona_player_info'], { filter: poolFilter });
   const pooled = (pool?.players ?? []).map((x) => x?.player?.id).filter(Number.isSafeInteger);
   const ids = [...new Set([...rostered, ...pooled])];
-  const logs = [];
-  for (let i = 0; i < ids.length; i += 100) {
-    const filter = {
-      players: {
-        filterIds: { value: ids.slice(i, i + 100) },
-        filterStatsForTopScoringPeriodIds: { value: 200 },
-      },
-    };
-    const batch = await readESPN(cfg, request, ['kona_player_info'], { filter });
-    if (!Array.isArray(batch?.players)) throw new SyncError('ESPN did not return game results.');
-    logs.push(...batch.players.map((x) => gameLog(x?.player ?? {}, cfg.season)));
-  }
-  return { logs: logs.filter((l) => l.length), rostered: rostered.size };
+  return { players: await readGameLogs(cfg, request, ids), rostered: rostered.size };
 }
 
 // History is optional. A failure here is reported without hiding the league.
@@ -142,7 +194,13 @@ async function updateHistory(history, data, cfg, request, now) {
 
 // Keep the roster available when a secondary ESPN view fails. Never pair an
 // earlier pool with a new roster, or let the browser control an upstream URL.
-export async function fetchDashboard(input, request = fetch, now = new Date(), history = null) {
+export async function fetchDashboard(
+  input,
+  request = fetch,
+  now = new Date(),
+  history = null,
+  injuryModel = null,
+) {
   const cfg = validateConfig(input);
   const raw = await readESPN(cfg, request, leagueViews);
   const league = normalizeLeague(raw, cfg);
@@ -153,7 +211,18 @@ export async function fetchDashboard(input, request = fetch, now = new Date(), h
       readESPN(cfg, request, ['proTeamSchedules_wl'], { schedule: true }),
     ]);
     league.board = buildBoard(raw, league, pool, schedule, now);
-    if (history) await updateHistory(history, { raw, league, pool, schedule }, cfg, request, now);
+    let injuries = null;
+    if (injuryModel && league.scoring === 'H2H_POINTS') {
+      const people = currentPlayers(raw, pool, cfg.season);
+      const model = await injuryModel(cfg, request, [...people.keys()], now);
+      if (model) injuries = injuryLines(model, people);
+      for (const p of [...league.board.roster, ...league.board.candidates]) {
+        const line = injuries?.get(p.id);
+        if (line) p.lines.injuries = line;
+      }
+    }
+    if (history)
+      await updateHistory(history, { raw, league, pool, schedule, injuries }, cfg, request, now);
   } catch (e) {
     league.boardError =
       e instanceof SyncError

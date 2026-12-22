@@ -12,6 +12,7 @@ export const methods = [
   { key: '15', label: 'Last 15 days' },
   { key: '30', label: 'Last 30 days' },
   { key: 'espn', label: 'ESPN season projection' },
+  { key: 'injuries', label: 'Season + injuries' },
 ];
 
 // Times are epoch milliseconds. A game ID is unique across seasons. Results
@@ -108,7 +109,7 @@ export function openHistory(file) {
     // Replace forecasts for games starting in the next 36 hours. Once a game is
     // about to start its rows are never touched again. The extra minute covers
     // the time spent waiting for ESPN after `now` was taken.
-    record({ raw, pool, schedule }, now) {
+    record({ raw, pool, schedule, injuries }, now) {
       const { id: league, seasonId: season } = raw;
       const at = now.getTime();
       const players = everyone(raw, pool);
@@ -141,6 +142,7 @@ export function openHistory(file) {
             if (p.proTeamId !== g.homeProTeamId && p.proTeamId !== g.awayProTeamId) continue;
             const lines = statLines(p, season, measures);
             lines.espn = statLines(p, season, measures, 1).season;
+            lines.injuries = injuries?.get(p.id);
             for (const { key } of methods)
               if (Number.isFinite(lines[key]?.fp))
                 saveForecast.run(

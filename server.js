@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { createSync, readConfig, fetchDashboard } from './espn/sync.js';
+import { createSync, createInjuryModel, readConfig, fetchDashboard } from './espn/sync.js';
 import { openHistory } from './espn/history.js';
 import { evaluate } from './docs/engine.js';
 
@@ -91,8 +91,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const file = process.env.HALFCOURT_ESPN_FILE;
   const historyFile = process.env.HALFCOURT_HISTORY_FILE;
   const history = file && historyFile ? openHistory(historyFile) : null;
+  const injuryModel = createInjuryModel();
   const sync = file
-    ? createSync(async () => fetchDashboard(await readConfig(file), fetch, new Date(), history))
+    ? createSync(async () =>
+        fetchDashboard(await readConfig(file), fetch, new Date(), history, injuryModel),
+      )
     : null;
   const app = makeServer(sync).listen(port, host, () => {
     sync?.start();

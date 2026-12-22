@@ -28,9 +28,17 @@ The optimizer assigns players to eligible starting slots for each day. It can mo
 
 Confirm acquisition limits, roster caps, game limits, lineup locks, claim timing and drop eligibility in ESPN. Comparisons assume one successful swap before the window starts. They ignore the longer-term value of the dropped player and cannot change your team.
 
+## Season + injuries
+
+Choose **Season + injuries** under **Average** to account for absent teammates. It starts from the season average and changes the expected minutes, then scales fantasy points to match. The Minutes column shows the change and which regulars are out. Points leagues only.
+
+The model looks at who missed each NBA game this season and how their teammates' minutes changed over the following week. It treats absences in the same position group separately from the rest, compares them with the absences already reflected in a player's average, and gives no boost to players near a full workload. It refits from game logs every six hours.
+
+In the 2026-27 backtest it corrected most of the season average's shortfall for role players whose teammates were out, mainly over the next three days. It did not improve forecasts for top players, and the typical miss for a single game stayed about the same. Use it to find short-term pickups, and check recent minutes too, because it cannot see a player who has fallen out of the rotation. It assumes players listed as out stay out for the whole window and day-to-day players are available.
+
 ## Forecast history
 
-The Jetson deployment keeps a SQLite database when ESPN sync is configured. Every sync saves the schedule and any change in roster, injury or NBA team. It also saves a forecast for each rostered or pooled player whose team plays in the next 36 hours, using the season, 7, 15 and 30-day averages and ESPN's season projection. Forecasts are replaced on each sync and lock before tipoff.
+The Jetson deployment keeps a SQLite database when ESPN sync is configured. Every sync saves the schedule and any change in roster, injury or NBA team. It also saves a forecast for each rostered or pooled player whose team plays in the next 36 hours, using the season, 7, 15 and 30-day averages, ESPN's season projection and Season + injuries. Only player-games with all six forecasts are compared. Forecasts are replaced on each sync and lock before tipoff.
 
 About six hours after tipoff, once ESPN marks a game official, the next sync fetches box scores. **Forecast accuracy** on `/league` then compares the methods on the same player-games. Players who did not play are excluded and counted separately. Only H2H points leagues are supported.
 
@@ -40,7 +48,7 @@ Results missed during an outage are fetched later, for up to 21 days. Forecasts 
 
 Run `make backtest` on the Mac to replay the season so far. It reads your league with the same local configuration, prints a report and saves nothing. H2H points leagues only.
 
-For each day of the season it rebuilds the season, 7, 15 and 30-day averages from games played by then, forecasts every game in the following seven days and compares each forecast with the box score. Players need five earlier games. A player without recent games falls back to the season average, as in the planner. Two extra rows test simple combinations the planner does not offer.
+For each day of the season it rebuilds the season, 7, 15 and 30-day averages from games played by then, forecasts every game in the following seven days and compares each forecast with the box score. Players need five earlier games. A player without recent games falls back to the season average, as in the planner. Two extra rows test simple combinations the planner does not offer. **Season + injuries** is refitted for each day from earlier games. Past injury reports are unavailable, so it counts regulars who missed their team's latest game as out. The row marked (?) uses who actually sat out, as an upper bound.
 
 Read the first table for waiver decisions. It covers as many players as your league rosters, ranked by season average on the day of each forecast. **Avg miss** is the typical error in fantasy points for one game. An asterisk marks methods with no clear difference from the best. The margin groups games by player, but it cannot account for having compared several methods.
 
