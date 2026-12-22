@@ -1,7 +1,9 @@
 .DEFAULT_GOAL := help
 .PHONY: help dev test image tools syntax pin plan deploy tunnel
 INVENTORY ?= infra/inventory.ini
-PLAY := .venv/bin/ansible-playbook -i $(INVENTORY) infra/deploy.yml
+ANSIBLE_PYTHON := $(shell cat .python-version)
+ANSIBLE_ENV := .ansible/venv-$(ANSIBLE_PYTHON)
+PLAY := $(ANSIBLE_ENV)/bin/ansible-playbook -i $(INVENTORY) infra/deploy.yml
 export IMAGE
 
 help:
@@ -18,8 +20,8 @@ image:
 	docker build -t halfcourt:dev .
 
 tools:
-	uv venv --allow-existing --python 3.12 .venv
-	uv pip install --python .venv/bin/python -r infra/requirements.txt
+	uv venv --allow-existing --python $(ANSIBLE_PYTHON) $(ANSIBLE_ENV)
+	uv pip install --python $(ANSIBLE_ENV)/bin/python -r infra/requirements.txt
 
 syntax:
 	$(PLAY) --syntax-check

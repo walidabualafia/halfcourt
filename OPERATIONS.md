@@ -65,11 +65,11 @@ The image contains only the app and sample data. GHCR package visibility is sepa
 
 ### Host contract
 
-- Existing ARM64 Jetson running Linux, Python 3.9–3.14, SSH and a working Docker daemon with Compose plugin 2.20+. This project leaves JetPack, drivers, SSH, Docker installation and firewall policy under your control.
+- Existing ARM64 Jetson running Linux, Python 3.9–3.15, SSH and a working Docker daemon with Compose plugin 2.20+. This project leaves JetPack, drivers, SSH, Docker installation and firewall policy under your control.
 - Use Docker Engine 28+ for the loopback publishing fix. If your JetPack release uses an older engine, review NVIDIA compatibility first. The playbook fails closed on an old version. Avoid an unplanned Docker upgrade on a GPU host.
 - Set the SSH alias `jetson` in the Mac's SSH config with the correct hostname, user and key. Verify the host key. Ensure the remote user can run Docker. Standard Docker daemon access carries host-level privileges.
 - Check that the Compose project name `halfcourt` and port 18080 are available. Use one deployment at a time. No port forwarding on the internet gateway is needed.
-- Install Node 24, Make and uv locally. The playbook runs on your laptop using a project-local Python environment. No Ansible agent is installed on the Jetson.
+- Install Node 24, Make and uv locally. Run `make tools` after upgrading. It creates an isolated Python 3.13 environment in `.ansible/venv-3.13` on your laptop and leaves existing environments untouched. Both Make and CI read the controller version from `.python-version`. No Ansible agent is installed on the Jetson.
 
 ```bash
 ssh jetson 'uname -m && python3 --version && docker version && docker compose version'
