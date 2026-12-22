@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Fantasy basketball waiver decisions based on starts that fit your lineup.",
   "engines": {
-    "node": ">=24"
+    "node": ">=26"
   },
   "scripts": {
     "dev": "node --watch server.js",

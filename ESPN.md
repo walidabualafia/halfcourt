@@ -4,7 +4,7 @@ Halfcourt uses the unofficial ESPN fantasy interface. It can change or stop work
 
 ## Try the league view locally
 
-1. Review the code on a trusted Mac or Linux machine with Node.js 24, Python 3 and Make. Sign into ESPN in your browser and open **Fantasy Basketball → My Team**.
+1. Review the code on a trusted Mac or Linux machine with Node.js 26, Python 3 and Make. Sign into ESPN in your browser and open **Fantasy Basketball → My Team**.
 2. Run `make espn` in the checkout. Paste the My Team page URL at the first prompt. Alternatively enter your numeric league ID followed by your own team ID, the value of `teamId` in that URL. Check the season end year. For 2026–27, use `2027`.
 3. For a private league, accept the default **Yes**. Enter each cookie value from your own ESPN session at the matching hidden prompt. Keep the braces on `SWID` if present and preserve the encoding of `espn_s2`. Supply only the individual values. Never paste a complete cookie header. Public leagues can choose **No**.
 4. Open [the league dashboard](http://127.0.0.1:8080/league). Check the league name, the team marked **You** and the sync time. Choose a team from the menu or standings to inspect its roster and current matchup.
@@ -27,6 +27,14 @@ The server requests up to 500 pool entries by ownership and a separate public NB
 The optimizer assigns players to eligible starting slots for each day. It can move a flexible player between positions and substitute a bench player when a starter is dropped. It uses historical rates and assumes daily lineup changes. Missing recent averages fall back to the season when available. The board identifies omitted roster players. It treats day-to-day players as available and assumes out players stay out for the window. An injury flag is not a return-date forecast.
 
 Confirm acquisition limits, roster caps, game limits, lineup locks, claim timing and drop eligibility in ESPN. Comparisons assume one successful swap before the window starts. They ignore the longer-term value of the dropped player and cannot change your team.
+
+## Forecast history
+
+The Jetson deployment keeps a SQLite database when ESPN sync is configured. Every sync saves the schedule and any change in roster, injury or NBA team. It also saves a forecast for each rostered or pooled player whose team plays in the next 36 hours, using the season, 7, 15 and 30-day averages and ESPN's season projection. Forecasts are replaced on each sync and lock before tipoff.
+
+About six hours after tipoff, once ESPN marks a game official, the next sync fetches box scores. **Forecast accuracy** on `/league` then compares the methods on the same player-games. Players who did not play are excluded and counted separately. Only H2H points leagues are supported.
+
+Results missed during an outage are fetched later, for up to 21 days. Forecasts missed during an outage cannot be recreated. `make espn` keeps no history. To work on this feature locally, set `HALFCOURT_HISTORY_FILE` to a temporary path when starting `server.js`.
 
 ## Refresh and troubleshooting
 
@@ -52,7 +60,7 @@ make deploy
 make tunnel
 ```
 
-With the tunnel open, visit [the Jetson league view](http://127.0.0.1:18080/league). Closing the tunnel leaves polling active. Ansible checks the owner and mode and mounts only the dedicated configuration directory read-only. Keep unrelated files out of that directory. To renew the session, rerun the remote wizard and wait for the next refresh. To disable sync, remove the dedicated ESPN file on the target and redeploy. End the session with ESPN if credentials were exposed.
+With the tunnel open, visit [the Jetson league view](http://127.0.0.1:18080/league). Closing the tunnel leaves polling active. Ansible checks the owner and mode and mounts the dedicated configuration directory read-only and a separate private directory for history. Keep unrelated files out of that directory. To renew the session, rerun the remote wizard and wait for the next refresh. To disable sync, remove the dedicated ESPN file on the target and redeploy. End the session with ESPN if credentials were exposed.
 
 ## References
 

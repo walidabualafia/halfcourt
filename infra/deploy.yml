@@ -68,6 +68,13 @@
         state: directory
         mode: '0700'
 
+    - name: Create private history directory
+      ansible.builtin.file:
+        path: "{{ app_dir }}/data"
+        state: directory
+        mode: '0700'
+      when: espn_config.stat.exists
+
     - name: Read existing deployment metadata
       ansible.builtin.stat:
         path: "{{ manifest }}"
