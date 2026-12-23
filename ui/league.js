@@ -1,3 +1,4 @@
+import { renderMatchup, afterPickup } from './matchup.js';
 import { compare } from './waivers.js';
 const el = (id) => document.getElementById(id);
 const show = (id, text) => {
@@ -120,6 +121,9 @@ async function refresh() {
     if (data && updatedAt !== lastUpdate) {
       populate(data);
       lastUpdate = updatedAt;
+    } else if (data && league?.board) {
+      // Clocks advance between ESPN syncs. Expire started games locally.
+      renderBoard();
     }
     show('sync', updatedAt ? 'Synced ' + clock.format(new Date(updatedAt)) : 'Connecting to ESPN…');
     el('warning').hidden = !error;
@@ -154,6 +158,22 @@ function fill(id, choices) {
   if (choices.some(([v]) => String(v) === prev)) select.value = prev;
 }
 
+let periodKey,
+  customWindow = false;
+function matchDates() {
+  const b = league.board;
+  const first =
+    b.dates[0] === b.today &&
+    (el('pool').value === 'WAIVERS' ||
+      (b.firstTip &&
+        b.firstTip <= Date.now() &&
+        (b.rosterLock.includes('FIRSTGAME') || b.lineupLock.includes('FIRSTGAME')))) &&
+    el('cutoff').value > b.today
+      ? 1
+      : 0;
+  el('first').value = b.dates[first];
+  el('last').value = el('cutoff').value;
+}
 function loadBoard() {
   const b = league.board;
   const mine = league.teams.find((t) => t.id === league.teamId);
@@ -163,6 +183,7 @@ function loadBoard() {
     league.dailyLimit ? 'Acquisition limit per scoring period' : 'Acquisition limit per matchup',
   );
   el('planner').hidden = !b || b.weeklyLock;
+  el('overview').hidden = el('daily').hidden = el('planner').hidden;
   el('comparison').hidden = true;
   if (!b || b.weeklyLock) {
     show(
@@ -173,11 +194,15 @@ function loadBoard() {
     );
     return;
   }
+  el('poolWarning').hidden = !league.poolError;
+  show('poolWarning', league.poolError ?? '');
   show(
     'boardNote',
-    'Choose a player to compare against keeping your current lineup. ' +
-      b.scanned +
-      ' ESPN pool entries checked.',
+    league.poolError
+      ? 'Waivers unavailable. Your roster and schedule are still available.'
+      : 'Choose a player to compare against keeping your current lineup. ' +
+          b.scanned +
+          ' ESPN pool entries checked.',
   );
   const spots = b.roster.filter((p) => p.droppable).map((p) => [p.id, p.name + ' · ' + p.nba]);
   if (b.openSpot) spots.unshift([0, 'Use empty spot']);
@@ -191,8 +216,16 @@ function loadBoard() {
   injuries.disabled = ![...b.roster, ...b.candidates].some((p) => p.lines.injuries);
   if (injuries.disabled && el('span').value === 'injuries') el('span').value = 'season';
   const dates = b.dates.map((d) => [d, dayLabel(d)]);
+  const key = league.period + '-' + b.today;
+  const reset = periodKey !== key;
+  if (reset) customWindow = false;
+  periodKey = key;
+  const prev = el('cutoff').value;
+  fill('cutoff', dates);
+  if (reset || !b.dates.includes(prev)) el('cutoff').value = b.end?.date ?? b.dates.at(-1);
   fill('first', dates);
   fill('last', dates.slice().reverse());
+  if (!customWindow) matchDates();
   if (el('last').value < el('first').value) el('last').value = b.dates.at(-1);
   renderBoard();
 }
@@ -230,6 +263,22 @@ function renderHistory() {
 function renderBoard() {
   const b = league.board;
   if (!b || b.weeklyLock) return;
+  const now = Date.now();
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/New_York' }).format(now);
+  if (b.today !== today) {
+    for (const id of ['overview', 'daily', 'planner']) el(id).hidden = true;
+    show('boardNote', 'Waiting for a fresh ESPN schedule for today. Check the sync time.');
+    return;
+  }
+  const key = el('metric').value;
+  const unit = b.measures.find((m) => m.key === key).label;
+  const span = el('span').value;
+  const margin = renderMatchup(
+    league,
+    { key, span, now, last: b.dates.indexOf(el('cutoff').value) },
+    unit,
+    el('span').selectedOptions[0].textContent,
+  );
   const claim = el('pool').value === 'WAIVERS';
   const limit = league.acquisitionLimit;
   const rules = [];
@@ -247,16 +296,18 @@ function renderBoard() {
     else rules.push('Matchup limit ' + limit + '. Check remaining adds in ESPN.');
   }
   if (claim) rules.push('Hypothetical claims only. Set the start date after waiver clearance.');
-  if (!b.dailyLimit && limit !== null && limit >= 0 && (b.used ?? 0) >= limit)
-    rules.push('Limit reached. Comparisons are hypothetical.');
+  if (b.end && el('last').value > el('cutoff').value)
+    rules.push('Includes games beyond the dashboard window.');
+  if (!customWindow && el('first').value > b.today)
+    rules.push('Starts tomorrow. Today’s games excluded.');
+
   show('limits', rules.join(' '));
   el('limits').hidden = !rules.length;
   const selected = el('drop').value;
-  el('comparison').hidden = selected === '';
-  if (selected === '') return;
-  const key = el('metric').value;
-  const unit = b.measures.find((m) => m.key === key).label;
-  const { rows, keep, cost, dropStarts, out, missing, fallback } = compare(b, {
+  el('comparison').hidden = !selected || Boolean(league.poolError);
+  if (el('comparison').hidden) return;
+  const { rows, blocked, keep, cost, dropStarts, out, missing, fallback } = compare(b, {
+    now,
     drop: Number(selected),
     key,
     span: el('span').value,
@@ -265,6 +316,12 @@ function renderBoard() {
     status: el('pool').value,
     search: el('search').value,
   });
+  if (blocked) {
+    el('limits').hidden = false;
+    show('limits', blocked);
+    el('comparison').hidden = true;
+    return;
+  }
   const top = rows[0];
   const prefix = el('search').value.trim() ? 'Filtered results · ' : '';
 
@@ -274,9 +331,15 @@ function renderBoard() {
       : 'Keeping your lineup matches or beats these options.'
     : 'No matching players with games and averages in this window.';
   show('insight', prefix + note);
+  const effect = afterPickup(margin, top?.net, b.end, el('cutoff').value, el('last').value);
+  if (effect) {
+    const impact = document.createElement('div');
+    impact.textContent = effect;
+    el('insight').append(impact);
+  }
   const detail = document.createElement('small');
   detail.textContent =
-    'Current lineup ' +
+    'Optimized roster ' +
     fmt(keep) +
     ' ' +
     unit +
@@ -333,6 +396,19 @@ function renderBoard() {
   if (fallback) extra.push('Season fallback for ' + fallback + ' roster players');
   show('caveat', extra.join('. '));
 }
+el('cutoff').onchange = el('thisPeriod').onclick = () => {
+  customWindow = false;
+  matchDates();
+  renderBoard();
+};
+el('seven').onclick = () => {
+  const b = league.board;
+  customWindow = true;
+  const i = b.dates[0] === b.today ? 1 : 0;
+  el('first').value = b.dates[i];
+  el('last').value = b.dates[i + 6];
+  renderBoard();
+};
 for (const id of ['drop', 'pool', 'first', 'last', 'span', 'metric', 'search']) {
   el(id).addEventListener(id === 'search' ? 'input' : 'change', () => {
     if (el('last').value < el('first').value)

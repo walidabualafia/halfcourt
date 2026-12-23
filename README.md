@@ -31,6 +31,7 @@ A better player doesn't help if they play on nights when your lineup is already 
 
 ## What it does
 
+- **Plans the current matchup.** Compare remaining starts and projected points with your opponent, see today's suggested lineup and check whether a pickup can close the gap.
 - **Counts usable starts.** Solves the daily lineup across every eligible position, so a crowded Wednesday counts for what it's worth.
 - **Sees opportunity.** Estimates the minutes a player gains when regular teammates are out, and names who is missing.
 - **Keeps score of itself.** Locks forecasts before tipoff, then grades them against final box scores.

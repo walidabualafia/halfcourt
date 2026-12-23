@@ -2,6 +2,13 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+- Compare remaining starts, scores and projected margins for the current matchup.
+- See today's starting slots, bench alternatives, tip times and locks. Select another day to preview its lineup.
+- Default waiver dates to the matchup window, with a rolling seven-day option. Show how an eligible pickup changes the projected margin.
+- Keep the lineup available during player pool outages and settle pending forecasts after the final scheduled game.
+
 ## [0.3.0] - 2026-12-22
 
 ### Added

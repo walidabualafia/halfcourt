@@ -171,3 +171,16 @@ test('postponed games are not forecast, and history is optional', async () => {
   assert.equal(off.league.accuracy, undefined);
   assert.equal(off.league.historyError, undefined);
 });
+
+test('season-end settlement continues when there is no future waiver schedule', async () => {
+  const history = openHistory(':memory:');
+  const data = fixture();
+  data.games = data.games.slice(0, 1);
+  await sync(data, history, at(-10));
+  data.games[0].statsOfficial = true;
+  data.results = [box(1, 50, 35), box(2, 0), box(3, 12, 20)];
+  const { league } = await sync(data, history, at(28));
+  assert.match(league.boardError, /No upcoming/);
+  assert.equal(league.accuracy.scored, 1);
+  history.close();
+});

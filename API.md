@@ -30,3 +30,5 @@ Requests are limited to 64 KiB. Invalid JSON returns 400, invalid values 422, th
 ## League snapshot
 
 `GET /api/league` answers only requests addressed to localhost that carry an `X-Halfcourt: league` header. This keeps other websites from reading your league through your browser.
+
+The optional `league.board` includes an Eastern `today`, the planning `dates`, a matchup `end` with an `estimated` flag when available, and an `opponent` with roster and usage if reported. Player profiles include today's tip time in epoch milliseconds when scheduled. Use `dates` to index each player's `days` array. The window length varies across matchups. A player pool failure sets `league.poolError` and leaves lineup data available with no waiver candidates. The dashboard calculates assignments and projected margins locally.

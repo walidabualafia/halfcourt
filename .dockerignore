@@ -21,3 +21,4 @@ ui/**
 !espn/history.js
 !espn/absences.js
 !ui/waivers.js
+!ui/matchup.js

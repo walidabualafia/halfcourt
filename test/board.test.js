@@ -189,8 +189,9 @@ test('secondary failures keep the roster and never expose an upstream body', asy
     now,
   );
   assert.equal(result.teams.length, 2);
-  assert.equal(result.board, undefined);
-  assert.match(result.boardError, /rate limited/);
+  assert.equal(result.board.roster.length, 2);
+  assert.deepEqual(result.board.candidates, []);
+  assert.match(result.poolError, /rate limited/);
   assert.doesNotMatch(JSON.stringify(result), /dummy-cookie/);
   const ended = await load({ ...data, proTeamSchedules_wl: { settings: { proTeams: [{}] } } });
   assert.match(ended.boardError, /No upcoming/);

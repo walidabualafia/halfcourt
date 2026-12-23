@@ -13,16 +13,25 @@ In Safari, enable **Safari → Settings → Advanced → Show features for web d
 
 The setup script saves plaintext JSON under `~/.config/halfcourt/espn.json` with mode 0600 in a dedicated 0700 directory. Keep the directory private and outside synced folders. Anyone with access to your user account or root can read the file. Review code and release images before granting them access.
 
+## Plan the current matchup
+
+At `/league`, the first panel compares your roster with the current opponent. Both sides use the planner's selected average and assume optimal daily lineups and no further transactions. In points leagues, the projected margin adds only unstarted games to the ESPN score. During a started, unconfirmed game for an active starter, or when an average is missing, final totals pause. Category leagues show categories won and remaining production for one selected stat. A bye or unavailable opponent leaves a single-team view.
+
+- **Through · ET** sets the end of the dashboard and resets the waiver dates. Halfcourt maps ESPN's daily scoring IDs to Eastern dates using the NBA schedule. If the feed lacks future scoring IDs it estimates a Sunday finish, extending for known multiweek matchups when possible. Verify the date for unusual weeks and change it if needed.
+- **Games** counts scheduled, unstarted games outside IR. **Starts** counts those used by the optimizer. **Left** is their estimated production. **Adds** shows remaining matchup adds when ESPN reports usage, a daily cap where applicable, or a dash for unknown usage. **Out** counts unavailable players outside IR.
+- Select a day to see your eligible slots and bench. Today shows Eastern tip times, locked players, potential IR moves and the gain over your current starting lineup. The optimizer prefers to keep flexible spots available for later tips. Future dates assume current availability and eligibility.
+- Game times are rechecked against the browser clock as the page polls. ESPN statuses and scores refresh on the server's 30-minute cycle. Verify late scratches, lineup changes, roster limits and lock times on ESPN before acting.
+
 ## Compare a potential pickup
 
 If you already have a working sync, stop the previous server, switch to this checkout, run `make espn` and reload the league page. It reuses the existing local configuration.
 
 1. Under **Waiver planner**, select a player you would consider dropping or an empty spot if shown. Changing the team in the standings only changes the roster viewer. The planner always uses your team.
-2. Choose **Free agents** or **Waiver claims**. Select dates within the next seven full Eastern calendar days, beginning tomorrow. For a single day set both dates to that day. For a claim, choose a window after expected clearance. The default seven days can span matchups.
+2. Choose **Free agents** or **Waiver claims**. The default window runs through the current matchup, including unlocked games today. Claims start no earlier than tomorrow. Adjust the start date for actual clearance. Choose **Next 7 full days** for the old rolling window, or **Use matchup dates** to reset. Known transaction locks and exhausted matchup caps block comparisons for the current window. Daily limits still require a manual check. A positive pickup ending on the matchup cutoff also shows its effect on the projected margin when available.
 3. Choose the season or a trailing 7, 15 or 30 days. H2H points uses ESPN's applied fantasy averages. In categories, select one supported positive counting stat such as rebounds. This is a single-category scenario. Percentage categories, turnovers and overall category win probabilities are outside this model.
 4. Check **Net**, **Starts** and the sample size (GP). Net is the difference in total estimated production across all starters versus keeping the roster. A new player with three games may get only one start on a crowded schedule. The minutes column shows average minutes and, for a recent split, the difference from the season.
 
-The server requests up to 500 pool entries by ownership and a separate public NBA schedule on each refresh. Only league requests use session cookies. The board excludes rostered players, known unavailable players, candidates without games or a usable average and players who cannot fit a starting slot. An unavailable feed disables the comparison while leaving a successful roster refresh intact.
+The server requests up to 500 pool entries by ownership and a separate public NBA schedule on each refresh. Only league requests use session cookies. The board excludes rostered players, known unavailable players, candidates without games or a usable average and players who cannot fit a starting slot. A failed pool request leaves the matchup and lineup available. A failed schedule request leaves the roster viewer available.
 
 The optimizer assigns players to eligible starting slots for each day. It can move a flexible player between positions and substitute a bench player when a starter is dropped. It uses historical rates and assumes daily lineup changes. Missing recent averages fall back to the season when available. The board identifies omitted roster players. It treats day-to-day players as available and assumes out players stay out for the window. An injury flag is not a return-date forecast.
 
