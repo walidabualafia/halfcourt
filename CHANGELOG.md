@@ -5,6 +5,7 @@ Versions follow [semantic versioning](https://semver.org).
 ## Unreleased
 
 - Rank up to three individual free-agent moves in daily H2H points leagues and compare their matchup, 14-day and 30-day gains with holding.
+- Blacklist unwanted pickups in both rankings. Search the pool or restore hidden players from the league dashboard.
 - Protect players from automatic and manual drops. Inspect a suggested swap in the waiver planner.
 - Save hypothetical lineup differences and grade them from official results. Retry incomplete box scores.
 - Keep a private SQLite history by default with `make espn`. Use `HALFCOURT_HISTORY_FILE=:memory:` for temporary sessions.

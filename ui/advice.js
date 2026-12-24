@@ -37,33 +37,98 @@ function controls(league, update) {
     box.checked = report.protected.includes(p.id);
     put(parent, 'span', p.name);
     box.onchange = async () => {
-      if (pending) return;
-      pending = true;
-      el('saveStatus').textContent = 'Saving…';
-      pins.disabled = true;
-      try {
-        const result = await fetch('/api/protection', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json', 'X-Halfcourt': 'league' },
-          body: JSON.stringify({ revision: report.revision, player: p.id, protect: box.checked }),
-        });
-        if (!result.ok) throw Error();
-        update(await result.json());
-        el('saveStatus').textContent = box.checked
-          ? p.name + ' protected.'
-          : p.name + ' removed from protection.';
-        pins.disabled = false;
-        pins.elements[players.indexOf(p)]?.focus();
-      } catch {
-        box.checked = !box.checked;
-        el('saveStatus').textContent =
-          'Change unconfirmed. Reload to verify before choosing a drop.';
-      } finally {
-        pending = false;
-        pins.disabled = false;
-      }
+      const saved = await save(
+        report,
+        p.id,
+        { protect: box.checked },
+        update,
+        el('saveStatus'),
+        box.checked ? p.name + ' protected.' : p.name + ' removed from protection.',
+      );
+      if (!saved) box.checked = !box.checked;
+      pins.elements[players.indexOf(p)]?.focus();
     };
   }
+}
+
+async function save(report, player, preference, update, status, message) {
+  if (pending) return false;
+  pending = true;
+  status.textContent = 'Saving…';
+  el('pins').disabled = true;
+  try {
+    const result = await fetch('/api/protection', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-Halfcourt': 'league' },
+      body: JSON.stringify({ revision: report.revision, player, ...preference }),
+    });
+    if (!result.ok) throw Error();
+    update(await result.json());
+    status.textContent = message;
+    return true;
+  } catch {
+    status.textContent = 'Change unconfirmed. Reload to verify your preferences.';
+    return false;
+  } finally {
+    pending = false;
+    el('pins').disabled = false;
+  }
+}
+
+export function blacklistButton(parent, player, report, update, hide = true) {
+  if (!report?.revision) return;
+  const label = hide ? 'Blacklist' : 'Restore';
+  const button = put(parent, 'button', label, 'blacklistAction');
+  button.type = 'button';
+  button.setAttribute('aria-label', label + ' ' + player.name);
+  button.onclick = async () => {
+    const manual = !!parent.closest('#rankings');
+    const inList = !!parent.closest('#blacklist');
+    const status = el(manual ? 'plannerStatus' : 'saveStatus');
+    const message =
+      player.name + (hide ? ' hidden from pickups.' : ' restored to the pickup pool.');
+    const saved = await save(report, player.id, { blacklist: hide }, update, status, message);
+    if (saved) {
+      const target = manual
+        ? 'search'
+        : inList && !el('blacklistSearch').disabled
+          ? 'blacklistSearch'
+          : 'blacklistCount';
+      el(target).focus({ preventScroll: true });
+    }
+  };
+}
+
+function blacklistControls(league, update) {
+  const report = league.advice;
+  el('blacklist').hidden = !report.revision;
+  if (!report.revision) return;
+  el('blacklistCount').textContent = 'Pickup blacklist · ' + report.blacklist.length;
+  const list = el('blacklisted');
+  const search = el('blacklistSearch');
+  const results = el('blacklistResults');
+  list.replaceChildren();
+  for (const p of report.blacklist) {
+    const row = put(list, 'div', '');
+    put(row, 'span', p.name);
+    blacklistButton(row, p, report, update, false);
+  }
+  const candidates = (league.board?.candidates ?? []).filter((p) => !p.blacklisted);
+  search.disabled = !candidates.length;
+  search.oninput = () => {
+    results.replaceChildren();
+    const query = search.value.trim().toLowerCase();
+    if (!query || search.disabled) return;
+    const matches = candidates.filter((p) => p.name.toLowerCase().includes(query));
+    if (!matches.length) put(results, 'p', 'No matching players available to blacklist.');
+    for (const p of matches.slice(0, 8)) {
+      const row = put(results, 'div', '');
+      put(row, 'span', p.name + ' · ' + p.nba);
+      blacklistButton(row, p, report, update);
+    }
+    if (matches.length > 8) put(results, 'p', 'Showing 8 players. Type more to narrow the list.');
+  };
+  search.oninput();
 }
 
 function history(entries) {
@@ -91,7 +156,10 @@ export function renderAdvice(league, update, inspect) {
   const report = league.advice;
   el('advice').hidden = !report;
   if (!report) return;
+  el('saveStatus').textContent = '';
+  el('plannerStatus').textContent = '';
   controls(league, update);
+  blacklistControls(league, update);
   history(report.history);
   const scope = el('adviceScope');
   scope.textContent = report.first
@@ -120,6 +188,7 @@ export function renderAdvice(league, update, inspect) {
     if (choice.risk) put(pick, 'small', 'Long-term loss', 'loss');
     if (!['ACTIVE', 'HEALTHY', 'NORMAL'].includes(choice.injury))
       put(pick, 'small', choice.injury.replaceAll('_', ' '), 'loss');
+    blacklistButton(pick, { id: choice.add, name: choice.name }, report, update);
     const dates = choice.starts.map((d) =>
       new Date(d + 'T12:00Z').toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }),
     );

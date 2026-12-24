@@ -26,6 +26,7 @@ At `/league`, the first panel compares your roster with the current opponent. Bo
 
 In a daily H2H points league, **Today’s moves** compares holding your roster with each eligible free-agent move. It uses ESPN season averages and the detected matchup end, independent of the manual planner controls. Select a pickup name to load its comparison in the planner. You can change the dates or the average there.
 
+- Choose **Blacklist** under a pickup in **Today’s moves** or **Waiver planner** to hide it from both rankings immediately. Open **Pickup blacklist** to search the current pool or select **Restore**. A player stays hidden by ESPN ID for this team, league and season, even if they leave the pool and return. Your lineup, protected players and previous decision history stay unchanged.
 - **Protect players** removes checked players from the automatic and manual drop lists. Protections follow player IDs within this league, season and team. They stay on the server you use.
 - The board uses an empty spot when available. Otherwise it skips protected, undroppable and unavailable players. It checks known locks, reported position caps and matchup add limits. A first-game lock moves the comparison to tomorrow if the matchup continues. Verify daily limits, late injuries and eligibility in ESPN.
 - **Matchup** shows the net change across all optimized starting slots. The board lists up to three distinct positive pickups. Each assumes one independent move. Waiver claims are available in the manual planner.
@@ -59,7 +60,7 @@ In the 2026-27 backtest it corrected most of the season average's shortfall for 
 
 ## Forecast history
 
-By default, `make espn` saves forecasts, protections and decision history to `~/.local/share/halfcourt/history.sqlite`. The Jetson uses its existing `/data/history.sqlite` volume. The two stores are independent. To use a different path, set `HALFCOURT_HISTORY_FILE` to a file inside a private directory. Run `HALFCOURT_HISTORY_FILE=:memory: make espn` for a temporary session that loses all three on exit.
+By default, `make espn` saves forecasts, protections, the pickup blacklist and decision history to `~/.local/share/halfcourt/history.sqlite`. The Jetson uses its existing `/data/history.sqlite` volume. The two stores are independent. To use a different path, set `HALFCOURT_HISTORY_FILE` to a file inside a private directory. Run `HALFCOURT_HISTORY_FILE=:memory: make espn` for a temporary session that discards these settings and records on exit.
 
 Every sync saves the schedule and any change in roster, injury or NBA team. It also saves a forecast for each rostered or pooled player whose team plays in the next 36 hours, using the season, 7, 15 and 30-day averages, ESPN's season projection and Season + injuries. Only player-games with all six forecasts are compared. Forecasts are replaced on each sync and lock before tipoff.
 

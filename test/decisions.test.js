@@ -9,7 +9,7 @@ import { openHistory } from '../espn/history.js';
 import { normalizeLeague } from '../espn/league.js';
 import { recommend } from '../espn/recommend.js';
 import { makeServer } from '../server.js';
-import { restriction } from '../ui/waivers.js';
+import { compare, restriction } from '../ui/waivers.js';
 
 const cfg = { leagueId: 42, teamId: 1, season: 2027 };
 const now = Date.parse('2026-12-17T16:00:00Z');
@@ -242,6 +242,15 @@ test('local protection API requires origin, header, a current snapshot and roste
   snapshot.refreshing = false;
   assert.equal(await put(), 200);
   assert.equal(await put(), 409);
+  const hide = { player: 2, blacklist: true, revision: league.advice.revision };
+  assert.equal(await put({ ...hide, player: 1 }), 409);
+  assert.equal(await put({ ...hide, protect: false }), 409);
+  assert.equal(await put({ ...hide, blacklist: 'true' }), 409);
+  assert.equal(await put({ ...hide, blacklist: false }), 409);
+  assert.equal(await put(hide, { origin: 'https://example.org' }), 403);
+  assert.equal(await put({ ...hide, name: 'untrusted' }), 200);
+  assert.equal(await put(hide), 409);
+  assert.equal(league.advice.blacklist[0].name, 'Player 2');
   assert.deepEqual(league.advice.protected, [1]);
 });
 
@@ -297,4 +306,78 @@ test('missing scores cannot block later players behind the ESPN batch limit', (t
   const second = h.pending(cfg, after);
   assert.equal(first.length, 400);
   assert.equal(new Set([...first, ...second].map((r) => r.player)).size, 406);
+});
+
+test('blacklist filters pickups by ID before ranking and leaves history and starters intact', (t) => {
+  const h = openHistory(':memory:');
+  t.after(() => h.close());
+  const { league } = fixture();
+  const b = league.board,
+    [first] = b.candidates;
+  for (const id of [4, 5, 6])
+    b.candidates.push({ ...first, id, lines: { season: { fp: 32 - id } } });
+  h.decisions.attach(league, cfg, now);
+  const change = (blacklist) =>
+    h.decisions.change(league, { player: 2, blacklist, revision: league.advice.revision }, now);
+  const ids = () => league.advice.choices.map((c) => c.add);
+  assert.deepEqual(ids(), [2, 4, 5]);
+  const saved = league.advice.history[0];
+  assert.equal(change(true), true);
+  assert.deepEqual(ids(), [4, 5, 6]);
+  assert.equal(league.advice.evaluated, 3);
+  assert.ok(
+    league.advice.history.some(
+      (entry) => entry.at === saved.at && entry.expected === saved.expected,
+    ),
+  );
+  assert.equal(b.roster[0].protected, false);
+  const results = (status) =>
+    compare(b, {
+      key: 'fp',
+      span: 'season',
+      drop: 1,
+      first: status === 'WAIVERS' ? 1 : 0,
+      last: 5,
+      status,
+      now,
+      search: first.name,
+    }).rows.map((r) => r.player.id);
+  assert.deepEqual(results('FREEAGENT'), [4, 5, 6], 'same name still allowed for a different ID');
+  first.status = 'WAIVERS';
+  assert.deepEqual(results('WAIVERS'), []);
+  assert.equal(change(false), true);
+  assert.deepEqual(results('WAIVERS'), [2]);
+  first.status = 'FREEAGENT';
+  h.decisions.attach(league, cfg, now);
+  assert.deepEqual(ids(), [2, 4, 5]);
+});
+
+test('blacklist survives server restarts and can be undone after leaving the pool', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'halfcourt-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const path = join(dir, 'test.sqlite');
+  const { league } = fixture();
+  let h = openHistory(path);
+  h.decisions.attach(league, cfg, now);
+  const change = (blacklist) =>
+    h.decisions.change(league, { player: 2, blacklist, revision: league.advice.revision }, now);
+  assert.equal(change(true), true);
+  h.close();
+  h = openHistory(path);
+  t.after(() => h.close());
+  for (const scope of [{ teamId: 2 }, { leagueId: 245 }, { season: 2028 }]) {
+    h.decisions.attach(league, { ...cfg, ...scope }, now);
+    assert.equal(league.advice.choices[0].add, 2);
+    assert.equal(change(false), false);
+  }
+  h.decisions.attach(league, cfg, now);
+  assert.deepEqual(league.advice.choices, []);
+  delete league.board;
+  h.decisions.attach(league, cfg, now);
+  assert.equal(league.advice.blacklist[0].name, 'Player 2');
+  assert.equal(change(false), true);
+  league.board = fixture().league.board;
+  h.decisions.attach(league, cfg, now);
+  assert.deepEqual(league.advice.blacklist, []);
+  assert.equal(league.advice.choices[0].add, 2);
 });

@@ -170,6 +170,7 @@ export function compare(
   for (const p of players)
     if (p.id !== drop && p.position) counts.set(p.position, (counts.get(p.position) ?? 0) + 1);
   for (const item of blocked ? [] : board.candidates) {
+    if (item.blacklisted) continue;
     const cap = board.positionLimits?.[item.position];
     if (Number.isInteger(cap) && (counts.get(item.position) ?? 0) >= cap) continue;
     if (board.dates[first] === board.today && (item.rosterLocked || fixed(board, item, now)))

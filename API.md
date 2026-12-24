@@ -36,8 +36,13 @@ The optional `league.board` includes an Eastern `today`, the planning `dates`, a
 
 When enabled, `league.advice` contains a snapshot `revision`, an `expires` timestamp in milliseconds, protected player IDs, up to three `choices` and the latest 30 `history` entries. A choice's `net`, `fortnight` and `month` are fantasy-point changes versus holding through the matchup end, day 14 and day 30 respectively. Missing longer windows are null. A history entry's `actual` is null until all differing starts are graded. Zero starts means the scenario cannot be graded.
 
-## Local player protections
+## Local player preferences
 
-`PUT /api/protection` accepts up to 1 KiB of JSON with an integer `player` on your current roster, a boolean `protect` and the latest `revision`. It requires the same localhost Host and Origin, `Content-Type: application/json` and `X-Halfcourt: league`. It updates only this server's SQLite preferences, recalculates recommendations and returns the updated league snapshot. No ESPN request is made.
+`PUT /api/protection` accepts up to 1 KiB of JSON with an integer `player`, the latest `revision` and exactly one of two boolean preferences.
+
+- `protect` controls drop protection for a player on your roster.
+- `blacklist` hides a current pickup candidate when true and restores a saved entry when false. `league.advice.blacklist` lists saved IDs and names, including players no longer in the pool. Both planners skip candidates with `blacklisted` set.
+
+The endpoint requires the same localhost Host and Origin, `Content-Type: application/json` and `X-Halfcourt: league`. It updates only this server's SQLite preferences, recalculates recommendations and returns the updated league snapshot. No ESPN request is made.
 
 A missing origin or header returns 403. A changed, expired, refreshing or failed snapshot, invalid player or invalid preference returns 409. Get a fresh snapshot before retrying. The route is unavailable without ESPN configuration.

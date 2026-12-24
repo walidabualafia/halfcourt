@@ -117,7 +117,7 @@ export function recommend(league, now) {
     if (choices.length === 3) break;
   }
   const reason = !evaluated
-    ? 'No eligible free-agent swaps for these dates. Check protections and locks.'
+    ? 'No eligible free-agent swaps for these dates. Check your blacklist, protections and locks.'
     : !choices.length
       ? 'Hold. No eligible swap improves the current matchup.'
       : choices[0].risk

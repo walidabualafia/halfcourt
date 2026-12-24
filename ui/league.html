@@ -69,6 +69,22 @@
             <tbody id="picks"></tbody>
           </table>
           <p id="adviceBasis"></p>
+          <p id="saveStatus" role="status"></p>
+          <details id="blacklist">
+            <summary id="blacklistCount">Pickup blacklist</summary>
+            <p>
+              Hide players from today’s moves and the waiver planner. Restore them here anytime.
+              Your lineup and past decisions stay unchanged.
+            </p>
+            <input
+              type="search"
+              id="blacklistSearch"
+              placeholder="Find a free agent or waiver player"
+              aria-label="Search available players to blacklist"
+            />
+            <div id="blacklistResults"></div>
+            <div id="blacklisted"></div>
+          </details>
           <details id="protections">
             <summary id="pinCount">Protect players</summary>
             <p>
@@ -76,7 +92,6 @@
               preferences stay on this server.
             </p>
             <fieldset id="pins" aria-label="Players protected from drops"></fieldset>
-            <p id="saveStatus" role="status"></p>
           </details>
           <details>
             <summary id="pastCount">Decision history</summary>
@@ -174,6 +189,7 @@
             </div>
             <p id="limits"></p>
             <p id="poolWarning" hidden></p>
+            <p id="plannerStatus" role="status"></p>
             <div id="comparison" hidden>
               <div id="insight" aria-live="polite"></div>
               <div class="heading">

@@ -8,6 +8,10 @@ export function createDecisions(db) {
       league INTEGER, season INTEGER, team INTEGER, player INTEGER,
       PRIMARY KEY(league,season,team,player)
     ) WITHOUT ROWID;
+    CREATE TABLE IF NOT EXISTS blacklisted_players (
+      league INTEGER, season INTEGER, team INTEGER, player INTEGER, name TEXT NOT NULL,
+      PRIMARY KEY(league,season,team,player)
+    ) WITHOUT ROWID;
     CREATE TABLE IF NOT EXISTS decisions (
       id INTEGER PRIMARY KEY, league INTEGER, season INTEGER, team INTEGER,
       day TEXT, at INTEGER, incoming INTEGER, outgoing INTEGER,
@@ -25,6 +29,13 @@ export function createDecisions(db) {
   const pin = db.prepare('INSERT OR IGNORE INTO protected_players VALUES(?,?,?,?)');
   const unpin = db.prepare(
     'DELETE FROM protected_players WHERE league=? AND season=? AND team=? AND player=?',
+  );
+  // Keep a display name so the user can restore players who have left the pool.
+  const excluded = db.prepare(`SELECT player AS id, name FROM blacklisted_players
+    WHERE league=? AND season=? AND team=? ORDER BY name COLLATE NOCASE, player`);
+  const exclude = db.prepare('INSERT OR IGNORE INTO blacklisted_players VALUES(?,?,?,?,?)');
+  const restore = db.prepare(
+    'DELETE FROM blacklisted_players WHERE league=? AND season=? AND team=? AND player=?',
   );
   const save = db.prepare(`INSERT OR IGNORE INTO decisions
     (league,season,team,day,at,incoming,outgoing,addition,removal,expected,finish)
@@ -44,7 +55,12 @@ export function createDecisions(db) {
   function refresh(league, scope, now) {
     const b = league.board;
     const ids = pins.all(...scope).map((r) => r.player);
-    if (b) for (const p of b.roster) p.protected = ids.includes(p.id);
+    const blacklist = excluded.all(...scope);
+    if (b) {
+      const hidden = new Set(blacklist.map((p) => p.id));
+      for (const p of b.roster) p.protected = ids.includes(p.id);
+      for (const p of b.candidates) p.blacklisted = hidden.has(p.id);
+    }
     const report = recommend(league, now);
     // A day can contain different suggestions after an injury or new lock.
     // Keep the first forecast of each pair, never rewrite it with later news.
@@ -75,6 +91,7 @@ export function createDecisions(db) {
       ...report,
       expires,
       protected: ids,
+      blacklist,
       revision: randomUUID(),
       history: recent.all(...scope),
     };
@@ -82,15 +99,18 @@ export function createDecisions(db) {
   function apply(league, scope, now, change) {
     db.exec('BEGIN IMMEDIATE');
     try {
-      if (change) (change.protect ? pin : unpin).run(...scope, change.player);
+      change?.();
       refresh(league, scope, now);
       db.exec('COMMIT');
     } catch (err) {
       db.exec('ROLLBACK');
-      // Fail closed if the protection list cannot be read.
-      if (league.board) for (const p of league.board.roster) p.protected = true;
+      // Pause both types of suggestions if preferences cannot be read.
+      if (league.board) {
+        for (const p of league.board.roster) p.protected = true;
+        for (const p of league.board.candidates) p.blacklisted = true;
+      }
       league.advice = {
-        reason: 'Local decision storage unavailable. Drop suggestions paused.',
+        reason: 'Local decision storage unavailable. Suggestions paused.',
         choices: [],
         history: [],
       };
@@ -113,10 +133,22 @@ export function createDecisions(db) {
         data?.revision !== league.advice.revision
       )
         return false;
-      if (typeof data.protect !== 'boolean' || !Number.isSafeInteger(data.player)) return false;
-      const mine = league.teams.find((t) => t.id === league.teamId);
-      if (!mine?.roster?.some((p) => p.id === data.player)) return false;
-      apply(league, scope, now, data);
+      const { player, protect, blacklist } = data;
+      if (!Number.isSafeInteger(player)) return false;
+      if (typeof blacklist === 'boolean' && protect === undefined) {
+        if (blacklist) {
+          const candidate = league.board?.candidates.find((p) => p.id === player);
+          if (!candidate) return false;
+          apply(league, scope, now, () => exclude.run(...scope, player, candidate.name));
+        } else {
+          if (!league.advice.blacklist.some((p) => p.id === player)) return false;
+          apply(league, scope, now, () => restore.run(...scope, player));
+        }
+      } else if (typeof protect === 'boolean' && blacklist === undefined) {
+        const mine = league.teams.find((t) => t.id === league.teamId);
+        if (!mine?.roster?.some((p) => p.id === player)) return false;
+        apply(league, scope, now, () => (protect ? pin : unpin).run(...scope, player));
+      } else return false;
       return true;
     },
   };

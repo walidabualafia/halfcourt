@@ -240,6 +240,7 @@ button:hover {
 #insight small {
   font-weight: 400;
 }
+#blacklistSearch,
 #search {
   border: 1px solid var(--edge);
   border-radius: 8px;
@@ -583,7 +584,7 @@ button:hover {
   font-size: 14px;
   color: var(--fg);
 }
-#picks button {
+#picks button:first-child {
   color: var(--wine);
   font-weight: 650;
   text-decoration: underline;
@@ -688,4 +689,43 @@ button:hover {
   #advice th {
     letter-spacing: -0.2px;
   }
+}
+
+#blacklistSearch {
+  width: min(100%, 340px);
+  box-sizing: border-box;
+  font-size: 16px;
+}
+#blacklistResults > div,
+#blacklisted > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 480px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--edge);
+}
+#blacklisted:not(:empty) {
+  margin-top: 12px;
+}
+.blacklistAction {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  margin: 2px 0 0;
+  padding: 5px 0;
+}
+.blacklistAction:hover,
+.blacklistAction:focus-visible {
+  color: var(--wine);
+}
+#blacklist .blacklistAction {
+  color: var(--wine);
+  flex-shrink: 0;
+}
+#saveStatus:empty,
+#plannerStatus:empty {
+  display: none;
 }

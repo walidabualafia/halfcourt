@@ -1,4 +1,4 @@
-import { renderAdvice, expireAdvice } from './advice.js';
+import { blacklistButton, renderAdvice, expireAdvice } from './advice.js';
 import { renderMatchup, afterPickup } from './matchup.js';
 import { compare } from './waivers.js';
 const el = (id) => document.getElementById(id);
@@ -395,7 +395,8 @@ function renderBoard() {
       return td;
     }
     const flag = ['NORMAL', 'ACTIVE', 'HEALTHY'].includes(p.injury) ? '' : label(p.injury);
-    cell(p.name, [p.nba, p.positions.join('/'), flag].filter(Boolean).join(' · '));
+    const nameCell = cell(p.name, [p.nba, p.positions.join('/'), flag].filter(Boolean).join(' · '));
+    blacklistButton(nameCell, p, league.advice, accept);
     cell(
       fmt(p.rate),
       [p.line.gp !== null ? p.line.gp + ' GP' : '', p.fallback ? 'Season' : '']
