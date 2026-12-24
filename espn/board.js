@@ -236,6 +236,7 @@ export function buildBoard(raw, league, pool, schedule, now) {
       candidates.push({
         ...player,
         status: item.status,
+        droppable: p.droppable !== false,
         rosterLocked: item.rosterLocked === true,
         lineupLocked: item.lineupLocked === true,
       });
@@ -280,6 +281,9 @@ export function buildBoard(raw, league, pool, schedule, now) {
     roster,
     candidates,
     scanned: Math.min(pool.players.length, poolFilter.players.limit),
+    openSpots: Number.isInteger(counts[12])
+      ? Math.max(0, slots.length + counts[12] - roster.length)
+      : 0,
     openSpot: Number.isInteger(counts[12]) && roster.length < slots.length + counts[12],
     dailyLimit: league.dailyLimit,
     used: Number.isInteger(used) ? used : null,

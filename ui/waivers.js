@@ -132,7 +132,18 @@ export function restriction(board, { first, drop, status, now = Date.now() }) {
 
 export function compare(
   board,
-  { drop, key, span, first, last, status, search = '', now = Date.now(), horizons = false },
+  {
+    drop,
+    key,
+    span,
+    first,
+    last,
+    status,
+    search = '',
+    now = Date.now(),
+    horizons = false,
+    requiredStarts = [],
+  },
 ) {
   if (
     !board.measures.some((m) => m.key === key) ||
@@ -169,7 +180,7 @@ export function compare(
   const counts = new Map();
   for (const p of players)
     if (p.id !== drop && p.position) counts.set(p.position, (counts.get(p.position) ?? 0) + 1);
-  for (const item of blocked ? [] : board.candidates) {
+  candidate: for (const item of blocked ? [] : board.candidates) {
     if (item.blacklisted) continue;
     const cap = board.positionLimits?.[item.position];
     if (Number.isInteger(cap) && (counts.get(item.position) ?? 0) >= cap) continue;
@@ -195,6 +206,9 @@ export function compare(
       }
       games.push(d.date);
       const lineup = bestLineup([...d.after, p], d.free);
+      // A second same-day add must leave the first pickup a usable start.
+      if (d.index === first && requiredStarts.some((id) => !lineup.some((q) => q.id === id)))
+        continue candidate;
       if (lineup.includes(p)) starts.push(d.date);
       net += sum(lineup) + d.fixed - d.keep;
       if (horizons) totals.push(round(net));

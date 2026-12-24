@@ -4,6 +4,9 @@ Versions follow [semantic versioning](https://semver.org).
 
 ## Unreleased
 
+- Build a streaming plan for the remaining matchup with a user-selected add budget, per-day starting slots, projected margins and longer-term costs.
+- Respect daily and matchup limits, eligible players, protections and blacklists throughout each proposed sequence.
+
 - Rank up to three individual free-agent moves in daily H2H points leagues and compare their matchup, 14-day and 30-day gains with holding.
 - Blacklist unwanted pickups in both rankings. Search the pool or restore hidden players from the league dashboard.
 - Protect players from automatic and manual drops. Inspect a suggested swap in the waiver planner.
