@@ -22,3 +22,6 @@ ui/**
 !espn/absences.js
 !ui/waivers.js
 !ui/matchup.js
+!espn/recommend.js
+!espn/decisions.js
+!ui/advice.js

@@ -1,3 +1,4 @@
+import { renderAdvice, expireAdvice } from './advice.js';
 import { renderMatchup, afterPickup } from './matchup.js';
 import { compare } from './waivers.js';
 const el = (id) => document.getElementById(id);
@@ -104,8 +105,27 @@ function populate(value) {
   );
   renderTeam();
   loadBoard();
+  renderAdvice(league, accept, inspect);
   renderHistory();
   el('content').hidden = false;
+}
+function accept(snapshot) {
+  lastUpdate = snapshot.updatedAt;
+  populate(snapshot.league);
+  expireAdvice(league, snapshot.error);
+}
+
+function inspect(choice, advice) {
+  el('drop').value = String(choice.drop);
+  el('pool').value = 'FREEAGENT';
+  el('span').value = 'season';
+  el('search').value = choice.name;
+  el('first').value = advice.first;
+  el('last').value = el('cutoff').value = advice.end;
+  customWindow = false;
+  renderBoard();
+  el('board').scrollIntoView({ block: 'start' });
+  el('drop').focus({ preventScroll: true });
 }
 teams.onchange = renderTeam;
 async function refresh() {
@@ -118,13 +138,14 @@ async function refresh() {
     if (!result.ok) throw Error();
     const { league: data, error, updatedAt, refreshing } = await result.json();
     if (refreshing) delay = 2500;
-    if (data && updatedAt !== lastUpdate) {
+    if (data && (updatedAt !== lastUpdate || data.advice?.revision !== league?.advice?.revision)) {
       populate(data);
       lastUpdate = updatedAt;
     } else if (data && league?.board) {
       // Clocks advance between ESPN syncs. Expire started games locally.
       renderBoard();
     }
+    expireAdvice(league, error);
     show('sync', updatedAt ? 'Synced ' + clock.format(new Date(updatedAt)) : 'Connecting to ESPN…');
     el('warning').hidden = !error;
     if (error) {
@@ -132,6 +153,7 @@ async function refresh() {
       show('sync', data ? 'Last success ' + clock.format(new Date(updatedAt)) : 'Sync unavailable');
     }
   } catch {
+    expireAdvice(league, true);
     el('warning').hidden = false;
     show('warning', 'Cannot reach the local sync service. Displayed values may be stale.');
   } finally {
@@ -204,7 +226,9 @@ function loadBoard() {
           b.scanned +
           ' ESPN pool entries checked.',
   );
-  const spots = b.roster.filter((p) => p.droppable).map((p) => [p.id, p.name + ' · ' + p.nba]);
+  const spots = b.roster
+    .filter((p) => p.droppable && !p.protected)
+    .map((p) => [p.id, p.name + ' · ' + p.nba]);
   if (b.openSpot) spots.unshift([0, 'Use empty spot']);
   fill('drop', [['', 'Choose a spot…'], ...spots]);
   fill(
@@ -215,22 +239,24 @@ function loadBoard() {
   const injuries = el('span').querySelector('[value=injuries]');
   injuries.disabled = ![...b.roster, ...b.candidates].some((p) => p.lines.injuries);
   if (injuries.disabled && el('span').value === 'injuries') el('span').value = 'season';
-  const dates = b.dates.map((d) => [d, dayLabel(d)]);
+  const dates = b.dates
+    .slice(0, Math.max(8, b.end?.estimated ? 15 : 0, b.dates.indexOf(b.end?.date) + 1))
+    .map((d) => [d, dayLabel(d)]);
   const key = league.period + '-' + b.today;
   const reset = periodKey !== key;
   if (reset) customWindow = false;
   periodKey = key;
   const prev = el('cutoff').value;
   fill('cutoff', dates);
-  if (reset || !b.dates.includes(prev)) el('cutoff').value = b.end?.date ?? b.dates.at(-1);
+  if (reset || !b.dates.includes(prev)) el('cutoff').value = b.end?.date ?? dates.at(-1)[0];
   fill('first', dates);
   fill('last', dates.slice().reverse());
   if (!customWindow) matchDates();
-  if (el('last').value < el('first').value) el('last').value = b.dates.at(-1);
+  if (el('last').value < el('first').value) el('last').value = dates.at(-1)[0];
   renderBoard();
 }
 
-// Hidden unless the server keeps history, which is how the Jetson runs.
+// History can be unavailable while the lineup still works.
 function renderHistory() {
   const { accuracy: a, historyError } = league;
   el('history').hidden = !a && !historyError;

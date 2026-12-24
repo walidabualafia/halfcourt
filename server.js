@@ -17,6 +17,7 @@ const assets = new Map([
 const leaguePages = new Map([
   ['/league', ['league.html', 'text/html']],
   ['/waivers.js', ['waivers.js', 'text/javascript']],
+  ['/advice.js', ['advice.js', 'text/javascript']],
   ['/matchup.js', ['matchup.js', 'text/javascript']],
   ['/league.js', ['league.js', 'text/javascript']],
   ['/league.css', ['league.css', 'text/css']],
@@ -32,7 +33,7 @@ function localRequest(req) {
   );
 }
 
-export function makeServer(sync = null) {
+export function makeServer(sync = null, decisions = null) {
   return createServer({ requestTimeout: 15000, headersTimeout: 10000 }, async (req, res) => {
     const send = (status, body, type = 'application/json') => {
       res.writeHead(status, {
@@ -65,7 +66,16 @@ export function makeServer(sync = null) {
           assets.get(path),
         );
       }
-      if (req.method !== 'POST' || path !== '/api/evaluate')
+      const protect = path === '/api/protection' && sync && decisions && req.method === 'PUT';
+      if (protect) {
+        if (
+          !localRequest(req) ||
+          req.headers.origin !== 'http://' + req.headers.host ||
+          req.headers['x-halfcourt'] !== 'league'
+        )
+          return send(403, { error: 'Use the local league dashboard.' });
+      }
+      if (!protect && (req.method !== 'POST' || path !== '/api/evaluate'))
         return send(404, { error: 'Not found' });
       if (req.headers['content-type']?.split(';')[0].trim() !== 'application/json')
         return send(415, { error: 'Expected application/json' });
@@ -73,10 +83,24 @@ export function makeServer(sync = null) {
       let size = 0;
       for await (const chunk of req) {
         size += chunk.length;
+        if (protect && size > 1024) return send(413, { error: 'Protection request too large.' });
         if (size > 65536) return send(413, { error: 'Request exceeds 64 KiB' });
         parts.push(chunk);
       }
       const data = JSON.parse(Buffer.concat(parts).toString('utf8'));
+      if (protect) {
+        const state = sync.snapshot();
+        if (
+          !state.league ||
+          state.error ||
+          state.refreshing ||
+          !decisions.change(state.league, data)
+        )
+          return send(409, {
+            error: 'League changed or player unavailable. Refresh and try again.',
+          });
+        return send(200, state);
+      }
       return send(200, evaluate(data));
     } catch (err) {
       if (err instanceof SyntaxError) return send(400, { error: 'Invalid JSON' });
@@ -91,14 +115,17 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const host = process.env.BIND_ADDRESS ?? '127.0.0.1';
   const file = process.env.HALFCOURT_ESPN_FILE;
   const historyFile = process.env.HALFCOURT_HISTORY_FILE;
-  const history = file && historyFile ? openHistory(historyFile) : null;
+  if (file) process.umask(0o077);
+  const history = file ? openHistory(historyFile || ':memory:') : null;
   const injuryModel = createInjuryModel();
   const sync = file
-    ? createSync(async () =>
-        fetchDashboard(await readConfig(file), fetch, new Date(), history, injuryModel),
-      )
+    ? createSync(async () => {
+        const cfg = await readConfig(file);
+        const league = await fetchDashboard(cfg, fetch, new Date(), history, injuryModel);
+        return history.decisions.attach(league, cfg);
+      })
     : null;
-  const app = makeServer(sync).listen(port, host, () => {
+  const app = makeServer(sync, history?.decisions).listen(port, host, () => {
     sync?.start();
     console.log('Halfcourt listening on ' + host + ':' + port + (sync ? '/league' : ''));
   });

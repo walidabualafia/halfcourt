@@ -50,6 +50,75 @@
           <p id="scoreNote"></p>
           <div id="daystrip" aria-label="Choose a lineup date"></div>
         </section>
+        <section id="advice" hidden>
+          <div class="matchHead">
+            <h2>Today’s moves</h2>
+            <span id="adviceScope"></span>
+          </div>
+          <p id="adviceNote" role="status"></p>
+          <table id="pickTable" hidden aria-label="Top free agent swaps in fantasy points">
+            <thead>
+              <tr>
+                <th>Pickup</th>
+                <th>Starts</th>
+                <th>Matchup</th>
+                <th>14 days</th>
+                <th>30 days</th>
+              </tr>
+            </thead>
+            <tbody id="picks"></tbody>
+          </table>
+          <p id="adviceBasis"></p>
+          <details id="protections">
+            <summary id="pinCount">Protect players</summary>
+            <p>
+              Checked players are excluded from drop suggestions and manual comparisons. These
+              preferences stay on this server.
+            </p>
+            <fieldset id="pins" aria-label="Players protected from drops"></fieldset>
+            <p id="saveStatus" role="status"></p>
+          </details>
+          <details>
+            <summary id="pastCount">Decision history</summary>
+            <p id="noHistory">
+              Your first ranked swaps will appear after a successful league sync.
+            </p>
+            <table
+              id="pastTable"
+              hidden
+              aria-label="Estimated and realized changes in fantasy points"
+            >
+              <thead>
+                <tr>
+                  <th>Window</th>
+                  <th>Pickup</th>
+                  <th>Expected</th>
+                  <th>Actual</th>
+                </tr>
+              </thead>
+              <tbody id="pastMoves"></tbody>
+            </table>
+            <p>
+              The latest 30 scenarios show what the planned lineups would have scored against
+              holding. The first forecast for each pair each day is frozen. Actuals require results
+              for every changed start. These are hypothetical moves.
+            </p>
+          </details>
+          <details>
+            <summary>How moves are ranked</summary>
+            <p>
+              Choose a pickup name to inspect the swap. The board compares unique free agents
+              through the detected matchup end using season averages. It prefers an open spot and
+              skips unavailable drops, protected players and known locks. Waiver claims remain in
+              the manual planner.
+            </p>
+            <p>
+              14 and 30 days show the total change if you hold the swap, counting from today. They
+              assume unchanged availability. Missing schedule coverage shows a dash. Gains with a
+              longer-term loss appear last. Verify eligibility and remaining adds in ESPN.
+            </p>
+          </details>
+        </section>
         <section id="daily" hidden>
           <div class="matchHead">
             <h2 id="dayTitle">Your lineup</h2>

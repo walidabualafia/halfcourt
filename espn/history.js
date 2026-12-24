@@ -1,3 +1,4 @@
+import { createDecisions } from './decisions.js';
 import { DatabaseSync } from 'node:sqlite';
 import { nba, slot, SyncError } from './league.js';
 import { statLines } from './board.js';
@@ -61,7 +62,11 @@ function scheduled(schedule) {
   for (const team of schedule.settings.proTeams)
     for (const list of Object.values(team.proGamesByScoringPeriod ?? {}))
       for (const g of list)
-        if ([g.id, g.date, g.scoringPeriodId, g.homeProTeamId, g.awayProTeamId].every(Number.isInteger))
+        if (
+          [g.id, g.date, g.scoringPeriodId, g.homeProTeamId, g.awayProTeamId].every(
+            Number.isInteger,
+          )
+        )
           games.set(g.id, g);
   return [...games.values()];
 }
@@ -86,6 +91,7 @@ export function openHistory(file) {
     }
   }
 
+  const decisions = createDecisions(db);
   const savePlayer = db.prepare(
     'INSERT INTO players VALUES (?, ?) ON CONFLICT DO UPDATE SET name = excluded.name',
   );
@@ -97,15 +103,22 @@ export function openHistory(file) {
   const saveStatus = db.prepare('INSERT OR REPLACE INTO status VALUES (?, ?, ?, ?, ?, ?, ?)');
   const clearForecast = db.prepare('DELETE FROM forecasts WHERE league = ? AND game = ?');
   const saveForecast = db.prepare('INSERT INTO forecasts VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
-  // The delay leaves time for final box scores, so an empty line means "did not play".
-  const unsettled = db.prepare(`SELECT DISTINCT f.player, f.game, g.period, g.season, g.start
-    FROM forecasts f JOIN games g ON g.id = f.game
+  // Allow time for final box scores. Missing lines stay pending until the cutoff.
+  const unsettled = db.prepare(`WITH needed AS (
+    SELECT league,player,game FROM forecasts WHERE league=?
+    UNION SELECT d.league,s.player,s.game FROM decision_starts s
+    JOIN decisions d ON d.id=s.decision WHERE d.league=?
+    )
+    SELECT f.player, f.game, g.period, g.season, g.start
+    FROM needed f JOIN games g ON g.id = f.game
     LEFT JOIN results r ON r.league = f.league AND r.game = f.game AND r.player = f.player
     WHERE f.league = ? AND g.season = ? AND g.official = 1 AND r.game IS NULL
       AND g.start BETWEEN ? AND ? ORDER BY g.start, f.player`);
   const saveResult = db.prepare('INSERT INTO results VALUES (?, ?, ?, ?, ?, ?)');
 
+  let offset = 0;
   return {
+    decisions,
     // Replace forecasts for games starting in the next 36 hours. Once a game is
     // about to start its rows are never touched again. The extra minute covers
     // the time spent waiting for ESPN after `now` was taken.
@@ -164,8 +177,20 @@ export function openHistory(file) {
     // header small. A longer backlog clears over the next syncs.
     pending({ leagueId, season }, now) {
       const at = now.getTime();
-      const rows = unsettled.all(leagueId, season, at - 21 * day, at - 6 * hour);
-      const batch = new Set(rows.map((r) => r.player).slice(0, 400));
+      const rows = unsettled.all(
+        leagueId,
+        leagueId,
+        leagueId,
+        season,
+        at - 21 * day,
+        at - 6 * hour,
+      );
+      // Rotate when missing lines would otherwise monopolize every request.
+      const players = [...new Set(rows.map((r) => r.player))];
+      if (players.length <= 400) return rows;
+      offset %= players.length;
+      const batch = new Set([...players.slice(offset), ...players.slice(0, offset)].slice(0, 400));
+      offset += 400;
       return rows.filter((r) => batch.has(r.player));
     },
 
@@ -175,8 +200,8 @@ export function openHistory(file) {
       transaction(() => {
         for (const { player, game, period, season } of rows) {
           const p = byId.get(player);
-          if (!p) continue; // Retry until the 21-day cutoff.
-          const line = p.stats?.find(
+          if (!Array.isArray(p?.stats)) continue; // Retry until the 21-day cutoff.
+          const line = p.stats.find(
             (s) =>
               s.statSplitTypeId === 5 &&
               s.statSourceId === 0 &&
@@ -184,8 +209,13 @@ export function openHistory(file) {
               s.scoringPeriodId === period,
           );
           const minutes = line?.stats?.[40];
-          if (minutes > 0 && Number.isFinite(line.appliedTotal))
-            saveResult.run(leagueId, game, player, 1, line.appliedTotal, minutes);
+          if (
+            !line?.stats ||
+            !Number.isFinite(line.appliedTotal) ||
+            (!(minutes > 0) && line.appliedTotal !== 0)
+          )
+            continue;
+          if (minutes > 0) saveResult.run(leagueId, game, player, 1, line.appliedTotal, minutes);
           else saveResult.run(leagueId, game, player, 0, null, null);
         }
       });
@@ -212,7 +242,9 @@ export function openHistory(file) {
         .prepare(
           `SELECT min(f.at) since, count(DISTINCT f.game) games,
             (SELECT count(*) FROM results r JOIN games g ON g.id = r.game
-             WHERE r.league = ? AND g.season = ? AND r.played = 0) sat
+             WHERE r.league = ? AND g.season = ? AND r.played = 0
+               AND EXISTS (SELECT 1 FROM forecasts x WHERE x.league = r.league
+                 AND x.game = r.game AND x.player = r.player)) sat
           FROM forecasts f JOIN games g ON g.id = f.game WHERE f.league = ? AND g.season = ?`,
         )
         .get(leagueId, season, leagueId, season);
