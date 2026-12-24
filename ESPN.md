@@ -22,6 +22,19 @@ At `/league`, the first panel compares your roster with the current opponent. Bo
 - Select a day to see your eligible slots and bench. Today shows Eastern tip times, locked players, potential IR moves and the gain over your current starting lineup. The optimizer prefers to keep flexible spots available for later tips. Future dates assume current availability and eligibility.
 - Game times are rechecked against the browser clock as the page polls. ESPN statuses and scores refresh on the server's 30-minute cycle. Verify late scratches, lineup changes, roster limits and lock times on ESPN before acting.
 
+## Today's moves
+
+In a daily H2H points league, **Today’s moves** compares holding your roster with each eligible free-agent move. It uses ESPN season averages and the detected matchup end, independent of the manual planner controls. Select a pickup name to load its comparison in the planner. You can change the dates or the average there.
+
+- Choose **Blacklist** under a pickup in **Today’s moves** or **Waiver planner** to hide it from both rankings immediately. Open **Pickup blacklist** to search the current pool or select **Restore**. A player stays hidden by ESPN ID for this team, league and season, even if they leave the pool and return. Your lineup, protected players and previous decision history stay unchanged.
+- **Protect players** removes checked players from the automatic and manual drop lists. Protections follow player IDs within this league, season and team. They stay on the server you use.
+- The board uses an empty spot when available. Otherwise it skips protected, undroppable and unavailable players. It checks known locks, reported position caps and matchup add limits. A first-game lock moves the comparison to tomorrow if the matchup continues. Verify daily limits, late injuries and eligibility in ESPN.
+- **Matchup** shows the net change across all optimized starting slots. The board lists up to three distinct positive pickups. Each assumes one independent move. Waiver claims are available in the manual planner.
+- **14 days** and **30 days** show cumulative gains or losses against holding, starting today. They assume the same availability, rates and roster for the whole window. A dash means the schedule ends too early. Moves with a projected loss in either window rank last. If every gain comes with a longer-term loss, the board suggests holding.
+- Rankings pause on a failed sync, at the next relevant tip, at the Eastern date change or after 35 minutes without a new snapshot. A successful sync updates them.
+
+**Decision history** shows the latest 30 scenarios. The first forecast for each add/drop pair per Eastern day is saved with the starting lineups that differ. After the games become official, Halfcourt subtracts the points those starters would have scored by holding from the points they would have scored after the swap. For example, if a pickup displaces a starter who scored 24 and scores 30, the gain is 6 even if you dropped a bench player. Confirmed zero-minute appearances count as zero. Missing box scores keep the result pending and missing game IDs prevent grading. These scores evaluate hypothetical choices. Halfcourt never submits transactions or assumes you made a move.
+
 ## Compare a potential pickup
 
 If you already have a working sync, stop the previous server, switch to this checkout, run `make espn` and reload the league page. It reuses the existing local configuration.
@@ -35,7 +48,7 @@ The server requests up to 500 pool entries by ownership and a separate public NB
 
 The optimizer assigns players to eligible starting slots for each day. It can move a flexible player between positions and substitute a bench player when a starter is dropped. It uses historical rates and assumes daily lineup changes. Missing recent averages fall back to the season when available. The board identifies omitted roster players. It treats day-to-day players as available and assumes out players stay out for the window. An injury flag is not a return-date forecast.
 
-Confirm acquisition limits, roster caps, game limits, lineup locks, claim timing and drop eligibility in ESPN. Comparisons assume one successful swap before the window starts. They ignore the longer-term value of the dropped player and cannot change your team.
+Confirm acquisition limits, roster caps, game limits, lineup locks, claim timing and drop eligibility in ESPN. Comparisons assume one successful swap before the window starts. Manual comparisons cover the selected dates only. No comparison can change your team.
 
 ## Season + injuries
 
@@ -47,11 +60,13 @@ In the 2026-27 backtest it corrected most of the season average's shortfall for 
 
 ## Forecast history
 
-The Jetson deployment keeps a SQLite database when ESPN sync is configured. Every sync saves the schedule and any change in roster, injury or NBA team. It also saves a forecast for each rostered or pooled player whose team plays in the next 36 hours, using the season, 7, 15 and 30-day averages, ESPN's season projection and Season + injuries. Only player-games with all six forecasts are compared. Forecasts are replaced on each sync and lock before tipoff.
+By default, `make espn` saves forecasts, protections, the pickup blacklist and decision history to `~/.local/share/halfcourt/history.sqlite`. The Jetson uses its existing `/data/history.sqlite` volume. The two stores are independent. To use a different path, set `HALFCOURT_HISTORY_FILE` to a file inside a private directory. Run `HALFCOURT_HISTORY_FILE=:memory: make espn` for a temporary session that discards these settings and records on exit.
+
+Every sync saves the schedule and any change in roster, injury or NBA team. It also saves a forecast for each rostered or pooled player whose team plays in the next 36 hours, using the season, 7, 15 and 30-day averages, ESPN's season projection and Season + injuries. Only player-games with all six forecasts are compared. Forecasts are replaced on each sync and lock before tipoff.
 
 About six hours after tipoff, once ESPN marks a game official, the next sync fetches box scores. **Forecast accuracy** on `/league` then compares the methods on the same player-games. Players who did not play are excluded and counted separately. Only H2H points leagues are supported.
 
-Results missed during an outage are fetched later, for up to 21 days. Forecasts missed during an outage cannot be recreated. `make espn` keeps no history. To work on this feature locally, set `HALFCOURT_HISTORY_FILE` to a temporary path when starting `server.js`.
+Results missed during an outage are fetched later, for up to 21 days. Forecasts missed during an outage cannot be recreated.
 
 ## Backtest the averages
 

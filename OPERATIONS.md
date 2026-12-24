@@ -58,11 +58,11 @@ The tunnel uses local port 18080. While it is open, visit [the deployed planner]
 
 ### What changes
 
-Ansible checks versions and daemon access. It stages the image, validates the rendered manifest, writes it under `~/.local/share/halfcourt/compose.yaml` on the target, runs Compose and verifies local HTTP health. The service runs as an unprivileged container user with a read-only filesystem and dropped capabilities. Compose restarts it after a reboot if the Docker daemon starts at boot. For [optional ESPN sync](ESPN.md), the deploy user creates a private configuration on the host. Ansible checks the file metadata and mounts its dedicated directory read-only. The service keeps the latest league snapshot in memory and writes forecast history to `~/.local/share/halfcourt/data`, its only writable host path. Redeployments and rollbacks leave that directory alone. The health endpoint checks HTTP availability only. Verify the sync timestamp separately.
+Ansible checks versions and daemon access. It stages the image, validates the rendered manifest, writes it under `~/.local/share/halfcourt/compose.yaml` on the target, runs Compose and verifies local HTTP health. The service runs as an unprivileged container user with a read-only filesystem and dropped capabilities. Compose restarts it after a reboot if the Docker daemon starts at boot. For [optional ESPN sync](ESPN.md), the deploy user creates a private configuration on the host. Ansible checks the file metadata and mounts its dedicated directory read-only. The service keeps the latest league snapshot in memory and writes forecasts, protected players and decision history to `~/.local/share/halfcourt/data`, its only writable host path. Redeployments and rollbacks leave that directory alone. The health endpoint checks HTTP availability only. Verify the sync timestamp separately.
 
 The check-mode plan previews configuration drift. It cannot prove registry access, a free host port or working container health. A failed image pull leaves the old service untouched. During an ordinary failed rollout, Ansible attempts to restore the previous manifest and service. A failed first install has no prior version to restore. Power loss and SSH disconnection can interrupt recovery. Inspect the running project after any interruption.
 
-### Back up forecast history
+### Back up the league database
 
 Past forecasts cannot be rebuilt, so copy the database off the Jetson from time to time. The first command takes a consistent copy while the service runs. It fails if a previous copy is still there.
 

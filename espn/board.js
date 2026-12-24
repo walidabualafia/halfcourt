@@ -14,7 +14,7 @@ const eastern = new Intl.DateTimeFormat('en-CA', {
   month: '2-digit',
   day: '2-digit',
 });
-function dateKey(d) {
+export function dateKey(d) {
   const parts = Object.fromEntries(
     eastern.formatToParts(d).map(({ type, value }) => [type, value]),
   );
@@ -118,13 +118,13 @@ function calendar(schedule, now, raw, league) {
   const end = matchupEnd(raw, league, games, today);
   const tonight = games.filter((g) => dateKey(g.date) === today);
   const includeToday = Boolean(end || tonight.length);
-  const last = Math.max(
-    end?.estimated ? 14 : 7,
-    end ? (Date.parse(end.date) - Date.parse(today)) / dayMS : 0,
-  );
+  const last = Math.max(end ? 29 : 7, end ? (Date.parse(end.date) - Date.parse(today)) / dayMS : 0);
   const dates = Array.from({ length: last + 1 }, (_, i) => shift(today, i));
   if (!includeToday) dates.shift();
   const playing = dates.map(() => new Set());
+  const gamesByDay = dates.map(() => new Map());
+  const coverage = games.reduce((max, g) => Math.max(max, g.date), 0);
+  const through = coverage ? dateKey(coverage) : null;
   const tips = new Map();
   let firstTip = null;
 
@@ -137,18 +137,27 @@ function calendar(schedule, now, raw, league) {
 
       for (const id of [g.homeProTeamId, g.awayProTeamId]) tips.set(id, g.date);
     }
-    if (!g.statsOfficial) playing[day].add(g.homeProTeamId).add(g.awayProTeamId);
+    if (!g.statsOfficial) {
+      playing[day].add(g.homeProTeamId).add(g.awayProTeamId);
+      if (Number.isSafeInteger(g.id))
+        for (const team of [g.homeProTeamId, g.awayProTeamId]) gamesByDay[day].set(team, g.id);
+    }
   }
   if (!playing.some((d) => d.size) && !tonight.length && !end)
     throw new SyncError('No upcoming NBA games found in the next seven full days.');
-  return { dates, playing, tips, today, firstTip, end };
+  return { dates, playing, gamesByDay, through, tips, today, firstTip, end };
 }
 export function buildBoard(raw, league, pool, schedule, now) {
   const measures = metrics(league, raw.settings);
   if (!measures.length)
     throw new SyncError('The board supports H2H points and positive counting categories only.');
   if (!Array.isArray(pool?.players)) throw new SyncError('ESPN did not return a player pool.');
-  const { dates, playing, tips, today, firstTip, end } = calendar(schedule, now, raw, league);
+  const { dates, playing, gamesByDay, through, tips, today, firstTip, end } = calendar(
+    schedule,
+    now,
+    raw,
+    league,
+  );
   const counts = raw.settings.rosterSettings?.lineupSlotCounts ?? {};
   const slots = Object.entries(counts).flatMap(([id, count]) =>
     validSlot(+id) && Number.isInteger(count) && count > 0 && count <= 50
@@ -165,6 +174,8 @@ export function buildBoard(raw, league, pool, schedule, now) {
       positions: (p.eligibleSlots ?? []).filter((n) => validSlot(n) && n < 5).map(slot),
       injury: asText(p.injuryStatus) || 'UNKNOWN',
       tip: tips.get(p.proTeamId) ?? null,
+      position: Number.isInteger(p.defaultPositionId) ? p.defaultPositionId : null,
+      gameIds: gamesByDay.map((day) => day.get(p.proTeamId) ?? null),
       days: playing.map((day) => day.has(p.proTeamId)),
       lines: statLines(p, league.season, measures),
     };
@@ -248,6 +259,12 @@ export function buildBoard(raw, league, pool, schedule, now) {
     freeIR: Math.max(
       0,
       (counts[13] ?? 0) - team.roster.entries.filter((e) => e.lineupSlotId === 13).length,
+    ),
+    through,
+    positionLimits: Object.fromEntries(
+      Object.entries(rules.positionLimits ?? {}).filter(
+        ([id, n]) => Number(id) > 0 && Number.isInteger(n) && n >= 0,
+      ),
     ),
     slotLabels: slots.map(slot),
     limit: league.acquisitionLimit,

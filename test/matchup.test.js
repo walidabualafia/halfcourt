@@ -106,7 +106,8 @@ test('matchup follows ESPN scoring IDs across a long period, with a labelled fal
   assert.deepEqual(build().board.end, { date: '2026-12-20', estimated: false });
   side.pointsByScoringPeriod[60] = 0;
   assert.deepEqual(build().board.end, { date: '2026-12-27', estimated: false });
-  assert.equal(build().board.dates.length, 11);
+  assert.equal(build().board.dates[10], build().board.end.date);
+  assert.equal(build().board.dates.length, 30);
   side.pointsByScoringPeriod = { 50: 0 };
   assert.deepEqual(build().board.end, { date: '2026-12-20', estimated: true });
   raw.schedule.push({ matchupPeriodId: 9, home: { pointsByScoringPeriod: { 61: 0 } } });

@@ -240,6 +240,7 @@ button:hover {
 #insight small {
   font-weight: 400;
 }
+#blacklistSearch,
 #search {
   border: 1px solid var(--edge);
   border-radius: 8px;
@@ -539,4 +540,192 @@ button:hover {
   .rangeActions {
     gap: 10px;
   }
+}
+
+#advice {
+  padding: 19px;
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+#advice h2 {
+  font-size: 20px;
+}
+#adviceScope,
+#advice p {
+  font-size: 13px;
+}
+#adviceScope {
+  color: var(--muted);
+}
+#advice #adviceNote {
+  font-size: 15px;
+  color: var(--fg);
+}
+#advice table {
+  table-layout: fixed;
+}
+#advice :is(td, th) {
+  padding: 12px 6px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#advice :is(td, th):first-child {
+  width: 34%;
+  text-align: left;
+  padding-left: 0;
+}
+#advice :is(td, th):last-child {
+  padding-right: 0;
+}
+#advice td {
+  font-size: 15px;
+}
+#advice td:first-child {
+  font-size: 14px;
+  color: var(--fg);
+}
+#picks button:first-child {
+  color: var(--wine);
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+#picks td:nth-child(3) {
+  font-weight: 700;
+}
+#picks tr:first-child {
+  background: light-dark(#f8f4f5, #292124);
+}
+#picks tr:first-child td:first-child {
+  padding-left: 8px;
+}
+#picks small {
+  font-weight: 400;
+}
+#advice .loss {
+  color: light-dark(#913644, #ffb1bc);
+}
+#advice #adviceBasis {
+  font-size: 12px;
+  margin: 8px 0;
+}
+#advice details {
+  border: none;
+  border-top: 1px solid var(--edge);
+  padding: 10px 0 0;
+  margin-top: 10px;
+  border-radius: 0;
+  font-size: 13px;
+}
+#pins {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 6px;
+}
+#pins label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  cursor: pointer;
+  padding: 9px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+}
+#pins input {
+  accent-color: var(--wine);
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+#pins label:has(:checked) {
+  background: light-dark(#fcf3f6, #34272c);
+  color: var(--wine);
+  border-color: var(--wine);
+}
+#advice #pastTable :is(td, th):first-child {
+  width: 18%;
+}
+#advice #pastTable :is(td, th):nth-child(2) {
+  text-align: left;
+  width: 34%;
+}
+@media (max-width: 600px) {
+  #advice {
+    padding: 12px;
+  }
+  #advice :is(td, th),
+  #advice td:first-child {
+    padding: 9px 2px;
+    font-size: 12px;
+  }
+  #advice :is(td, th):first-child {
+    width: 30%;
+  }
+  #advice small {
+    font-size: 11px;
+  }
+  #advice #picks tr:first-child td:first-child {
+    padding-left: 3px;
+  }
+  #advice th {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 420px) {
+  #pickTable th:nth-child(2) {
+    width: 14%;
+  }
+  #pickTable th:nth-child(3) {
+    width: 21%;
+  }
+  #advice #pastTable :is(td, th):nth-child(2) {
+    width: 31%;
+  }
+  #advice th {
+    letter-spacing: -0.2px;
+  }
+}
+
+#blacklistSearch {
+  width: min(100%, 340px);
+  box-sizing: border-box;
+  font-size: 16px;
+}
+#blacklistResults > div,
+#blacklisted > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 480px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--edge);
+}
+#blacklisted:not(:empty) {
+  margin-top: 12px;
+}
+.blacklistAction {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  margin: 2px 0 0;
+  padding: 5px 0;
+}
+.blacklistAction:hover,
+.blacklistAction:focus-visible {
+  color: var(--wine);
+}
+#blacklist .blacklistAction {
+  color: var(--wine);
+  flex-shrink: 0;
+}
+#saveStatus:empty,
+#plannerStatus:empty {
+  display: none;
 }

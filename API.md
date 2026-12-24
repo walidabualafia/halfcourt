@@ -7,6 +7,7 @@ The server has no login. Keep it on a trusted host, bound to loopback.
 | `GET /healthz` | `{"ok":true}` when the server is up |
 | `POST /api/evaluate` | A comparison for one lineup slot over one week |
 | `GET /api/league` | The latest ESPN snapshot, when sync is configured |
+| `PUT /api/protection` | The updated snapshot after a local protection change |
 
 Start the server with `make dev`, then run these from the project root:
 
@@ -32,3 +33,16 @@ Requests are limited to 64 KiB. Invalid JSON returns 400, invalid values 422, th
 `GET /api/league` answers only requests addressed to localhost that carry an `X-Halfcourt: league` header. This keeps other websites from reading your league through your browser.
 
 The optional `league.board` includes an Eastern `today`, the planning `dates`, a matchup `end` with an `estimated` flag when available, and an `opponent` with roster and usage if reported. Player profiles include today's tip time in epoch milliseconds when scheduled. Use `dates` to index each player's `days` array. The window length varies across matchups. A player pool failure sets `league.poolError` and leaves lineup data available with no waiver candidates. The dashboard calculates assignments and projected margins locally.
+
+When enabled, `league.advice` contains a snapshot `revision`, an `expires` timestamp in milliseconds, protected player IDs, up to three `choices` and the latest 30 `history` entries. A choice's `net`, `fortnight` and `month` are fantasy-point changes versus holding through the matchup end, day 14 and day 30 respectively. Missing longer windows are null. A history entry's `actual` is null until all differing starts are graded. Zero starts means the scenario cannot be graded.
+
+## Local player preferences
+
+`PUT /api/protection` accepts up to 1 KiB of JSON with an integer `player`, the latest `revision` and exactly one of two boolean preferences.
+
+- `protect` controls drop protection for a player on your roster.
+- `blacklist` hides a current pickup candidate when true and restores a saved entry when false. `league.advice.blacklist` lists saved IDs and names, including players no longer in the pool. Both planners skip candidates with `blacklisted` set.
+
+The endpoint requires the same localhost Host and Origin, `Content-Type: application/json` and `X-Halfcourt: league`. It updates only this server's SQLite preferences, recalculates recommendations and returns the updated league snapshot. No ESPN request is made.
+
+A missing origin or header returns 403. A changed, expired, refreshing or failed snapshot, invalid player or invalid preference returns 409. Get a fresh snapshot before retrying. The route is unavailable without ESPN configuration.

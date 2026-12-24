@@ -45,7 +45,8 @@ espn-config:
 
 espn:
 	@test -f "$$HOME/.config/halfcourt/espn.json" || python3 tools/setup_espn.py
-	HALFCOURT_ESPN_FILE="$$HOME/.config/halfcourt/espn.json" node server.js
+	@umask 077; mkdir -p "$$HOME/.local/share/halfcourt"
+	HALFCOURT_HISTORY_FILE="$${HALFCOURT_HISTORY_FILE:-$$HOME/.local/share/halfcourt/history.sqlite}" HALFCOURT_ESPN_FILE="$$HOME/.config/halfcourt/espn.json" node server.js
 
 backtest:
 	@test -f "$$HOME/.config/halfcourt/espn.json" || python3 tools/setup_espn.py

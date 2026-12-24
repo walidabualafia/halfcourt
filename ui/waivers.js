@@ -111,6 +111,8 @@ export function planTeam(board, players, { key, span, last, now = Date.now() }) 
 // A comparison is only actionable when it can begin on the selected day.
 // Keep claims separate. A later window is an explicit what-if scenario.
 export function restriction(board, { first, drop, status, now = Date.now() }) {
+  if (drop && board.roster.some((p) => p.id === drop && p.protected))
+    return 'This player is protected.';
   const current = !board.end || board.dates[first] <= board.end.date;
   if (current && board.transactionsLocked) return 'Transactions are locked for your team.';
   if (
@@ -130,7 +132,7 @@ export function restriction(board, { first, drop, status, now = Date.now() }) {
 
 export function compare(
   board,
-  { drop, key, span, first, last, status, search = '', now = Date.now() },
+  { drop, key, span, first, last, status, search = '', now = Date.now(), horizons = false },
 ) {
   if (
     !board.measures.some((m) => m.key === key) ||
@@ -164,7 +166,13 @@ export function compare(
     };
   });
   const rows = [];
+  const counts = new Map();
+  for (const p of players)
+    if (p.id !== drop && p.position) counts.set(p.position, (counts.get(p.position) ?? 0) + 1);
   for (const item of blocked ? [] : board.candidates) {
+    if (item.blacklisted) continue;
+    const cap = board.positionLimits?.[item.position];
+    if (Number.isInteger(cap) && (counts.get(item.position) ?? 0) >= cap) continue;
     if (board.dates[first] === board.today && (item.rosterLocked || fixed(board, item, now)))
       continue;
     if (
@@ -176,19 +184,22 @@ export function compare(
     const p = rated(item, key, span);
     if (!Number.isFinite(p.rate) || !days.some((d) => p.days[d.index])) continue;
     let net = 0;
+    const totals = [];
     const starts = [],
       games = [];
     for (const d of days) {
       if (!p.days[d.index]) {
         net += d.without - d.keep;
+        if (horizons) totals.push(round(net));
         continue;
       }
       games.push(d.date);
       const lineup = bestLineup([...d.after, p], d.free);
       if (lineup.includes(p)) starts.push(d.date);
       net += sum(lineup) + d.fixed - d.keep;
+      if (horizons) totals.push(round(net));
     }
-    rows.push({ player: p, games, starts, net: round(net) });
+    rows.push({ player: p, games, starts, net: round(net), ...(horizons && { totals }) });
   }
   rows.sort(
     (a, b) =>
