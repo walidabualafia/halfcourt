@@ -345,3 +345,198 @@ button:hover {
     width: 24%;
   }
 }
+
+#overview,
+#daily {
+  padding: 19px;
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+.matchHead,
+.rangeActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.matchHead h2 {
+  padding: 0;
+  font-size: 18px;
+  letter-spacing: -0.025em;
+}
+.matchHead label,
+#basis,
+#scoreNote,
+#dayValue,
+#action,
+#poolWarning {
+  font-size: 13px;
+  color: var(--muted);
+}
+.matchHead select {
+  max-width: none;
+  padding: 5px 7px;
+  margin-left: 5px;
+}
+#margin {
+  font-size: clamp(22px, 3vw, 31px);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  color: var(--wine);
+  margin-top: 8px;
+}
+#basis {
+  margin: 0 0 15px;
+}
+.scoreboard {
+  table-layout: fixed;
+}
+.scoreboard :is(td, th) {
+  text-align: right;
+  padding: 9px 4px;
+}
+.scoreboard :is(td, th):first-child {
+  text-align: left;
+  padding-left: 0;
+  width: 29%;
+}
+.scoreboard td:first-child,
+#dailySlots td:first-child {
+  font-weight: 600;
+  color: var(--fg);
+  font-size: 14px;
+}
+.scoreboard td:nth-child(6) {
+  font-weight: 700;
+  color: var(--wine);
+}
+.scoreboard tbody tr:first-child {
+  background: light-dark(#fcf3f6, #36282e);
+}
+.scoreboard tbody td:first-child {
+  padding-left: 8px;
+}
+.compact {
+  display: none;
+}
+#scoreNote {
+  margin: 8px 0 15px;
+  font-size: 12px;
+}
+#daystrip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 6px;
+}
+#daystrip button {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 9px 11px;
+  gap: 2px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+#daystrip button strong {
+  color: var(--fg);
+  font-size: 17px;
+}
+#daystrip button:hover {
+  border-color: var(--wine);
+  text-decoration: none;
+}
+#daystrip button[aria-pressed='true'] {
+  background: var(--wine);
+  color: var(--paper);
+  border-color: var(--wine);
+}
+#daystrip button[aria-pressed='true'] :is(strong, small) {
+  color: inherit;
+}
+#daily details {
+  margin: 0;
+  padding: 10px 0 0;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--edge);
+  font-size: 13px;
+}
+#daily table {
+  margin-top: 10px;
+}
+#dailySlots .pick {
+  background: light-dark(#edf6f1, #1e312b);
+}
+#dailySlots .pick td:nth-child(2) {
+  font-weight: 600;
+  color: light-dark(#12664a, #80ddbb);
+}
+#dailySlots small {
+  font-weight: 400;
+}
+#dailySlots td:nth-child(3) {
+  white-space: nowrap;
+  font-size: 12px;
+}
+.rangeActions {
+  justify-content: flex-start;
+  gap: 18px;
+  font-size: 13px;
+  margin-top: 9px;
+}
+.rangeActions button {
+  color: var(--wine);
+  font-weight: 600;
+}
+#poolWarning {
+  color: var(--wine);
+}
+@media (max-width: 800px) {
+  .scoreboard :is(td, th):nth-child(n + 7) {
+    display: none;
+  }
+  .compact {
+    display: block;
+    font-weight: 400;
+  }
+  #daystrip {
+    grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  #overview,
+  #daily {
+    padding: 12px;
+  }
+  #daystrip {
+    display: flex;
+    overflow-x: auto;
+    padding: 3px;
+  }
+  #daystrip button {
+    min-width: 80px;
+    flex: 1;
+  }
+  .scoreboard {
+    table-layout: auto;
+  }
+  .scoreboard :is(td, th):nth-child(3) {
+    display: none;
+  }
+  .scoreboard :is(td, th) {
+    font-size: 12px;
+    padding: 8px 3px;
+  }
+  .scoreboard td:first-child {
+    font-size: 13px;
+  }
+  .scoreboard tbody td:first-child {
+    padding-left: 3px;
+  }
+  .rangeActions {
+    gap: 10px;
+  }
+}

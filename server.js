@@ -17,6 +17,7 @@ const assets = new Map([
 const leaguePages = new Map([
   ['/league', ['league.html', 'text/html']],
   ['/waivers.js', ['waivers.js', 'text/javascript']],
+  ['/matchup.js', ['matchup.js', 'text/javascript']],
   ['/league.js', ['league.js', 'text/javascript']],
   ['/league.css', ['league.css', 'text/css']],
 ]);

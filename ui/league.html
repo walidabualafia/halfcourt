@@ -22,6 +22,55 @@
         <p id="warning" role="alert" hidden></p>
       </header>
       <div id="content" hidden>
+        <section id="overview" hidden>
+          <div class="matchHead">
+            <h2 id="periodTitle">Current matchup</h2>
+            <label
+              >Through · ET
+              <select id="cutoff"></select
+            ></label>
+          </div>
+          <div id="margin"></div>
+          <p id="basis"></p>
+          <table class="scoreboard" aria-label="Current matchup projection">
+            <thead>
+              <tr>
+                <th>Team</th>
+                <th>Score</th>
+                <th>Games</th>
+                <th>Starts</th>
+                <th>Left</th>
+                <th>Total</th>
+                <th>Adds</th>
+                <th>Out</th>
+              </tr>
+            </thead>
+            <tbody id="versus"></tbody>
+          </table>
+          <p id="scoreNote"></p>
+          <div id="daystrip" aria-label="Choose a lineup date"></div>
+        </section>
+        <section id="daily" hidden>
+          <div class="matchHead">
+            <h2 id="dayTitle">Your lineup</h2>
+            <span id="dayValue"></span>
+          </div>
+          <p id="action"></p>
+          <details id="assignments">
+            <summary>View starting slots and bench</summary>
+            <table aria-label="Optimized lineup">
+              <thead>
+                <tr>
+                  <th>Slot</th>
+                  <th>Player</th>
+                  <th>Tip · ET</th>
+                  <th id="lineRate">FP</th>
+                </tr>
+              </thead>
+              <tbody id="dailySlots"></tbody>
+            </table>
+          </details>
+        </section>
         <section id="board">
           <div class="heading">
             <h2>Waiver planner</h2>
@@ -50,7 +99,12 @@
               >
               <label>Optimize<select id="metric"></select></label>
             </div>
+            <div class="rangeActions">
+              <button id="thisPeriod">Use matchup dates</button
+              ><button id="seven">Next 7 full days</button>
+            </div>
             <p id="limits"></p>
+            <p id="poolWarning" hidden></p>
             <div id="comparison" hidden>
               <div id="insight" aria-live="polite"></div>
               <div class="heading">
@@ -82,7 +136,8 @@
               <p>
                 Net compares the best daily starting lineups after the swap with the best lineups if
                 you keep your roster. Starts shows usable games out of scheduled games. Dates use
-                Eastern time, starting tomorrow. The window can span matchups.
+                Eastern time. The default window ends with the current matchup. A custom window can
+                span matchups. Started games are excluded and locked slots stay occupied.
               </p>
               <p>
                 Rates are historical averages. GP is the sample size. Minutes show the selected
@@ -96,9 +151,10 @@
                 the player's games so far. It assumes they stay out for the whole window.
               </p>
               <p>
-                Assumes daily moves and a successful pickup by the first selected date. Check ESPN
-                for locks, claim times, position caps and remaining adds. Categories are evaluated
-                one counting stat at a time. This tool cannot submit a move.
+                Assumes daily moves and a successful pickup by the first selected date. Your matchup
+                and lineup use the same average and metric as the planner. Check ESPN for locks,
+                claim times, position caps and remaining adds. Categories are evaluated one counting
+                stat at a time. This tool cannot submit a move.
               </p>
             </details>
           </div>

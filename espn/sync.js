@@ -207,21 +207,38 @@ export async function fetchDashboard(
   league.dailyLimit = raw.settings.acquisitionSettings?.matchupLimitPerScoringPeriod === true;
   try {
     const [pool, schedule] = await Promise.all([
-      readESPN(cfg, request, ['kona_player_info'], { filter: poolFilter }),
+      readESPN(cfg, request, ['kona_player_info'], { filter: poolFilter }).catch((e) => {
+        league.poolError = e instanceof SyncError ? e.message : 'Player pool unavailable.';
+        return null;
+      }),
       readESPN(cfg, request, ['proTeamSchedules_wl'], { schedule: true }),
     ]);
-    league.board = buildBoard(raw, league, pool, schedule, now);
+    const complete = Array.isArray(pool?.players);
+    if (!complete) league.poolError ??= 'Player pool unavailable.';
+    // Keep the matchup and lineup accessible even when waiver data is missing.
+    try {
+      league.board = buildBoard(raw, league, complete ? pool : { players: [] }, schedule, now);
+    } catch (e) {
+      league.boardError = e instanceof SyncError ? e.message : 'Planner unavailable.';
+    }
     let injuries = null;
-    if (injuryModel && league.scoring === 'H2H_POINTS') {
+    if (complete && injuryModel && league.scoring === 'H2H_POINTS') {
       const people = currentPlayers(raw, pool, cfg.season);
       const model = await injuryModel(cfg, request, [...people.keys()], now);
       if (model) injuries = injuryLines(model, people);
-      for (const p of [...league.board.roster, ...league.board.candidates]) {
-        const line = injuries?.get(p.id);
-        if (line) p.lines.injuries = line;
-      }
+      if (league.board)
+        for (const p of [
+          ...league.board.roster,
+          ...(league.board.opponent?.roster ?? []),
+          ...league.board.candidates,
+        ]) {
+          const line = injuries?.get(p.id);
+          if (line) p.lines.injuries = line;
+        }
     }
-    if (history)
+    if (history && !complete)
+      league.historyError = 'Player pool unavailable. Forecast recording skipped.';
+    if (history && complete)
       await updateHistory(history, { raw, league, pool, schedule, injuries }, cfg, request, now);
   } catch (e) {
     league.boardError =
