@@ -241,6 +241,57 @@
             </p>
           </details>
         </section>
+        <section id="trades" hidden>
+          <div class="matchHead">
+            <h2>Trade analyzer</h2>
+            <span id="tradeDates"></span>
+          </div>
+          <p id="tradeHint"></p>
+          <div id="tradeControls" hidden>
+            <button id="tradeScan" type="button">Find trades</button>
+            <span id="tradeCount" role="status"></span>
+            <div id="tradeIdeas"></div>
+            <details id="tradeBuilder">
+              <summary>Build a trade</summary>
+              <label
+                >Trade partner
+                <select id="tradePartner"></select
+              ></label>
+              <div class="tradeColumns">
+                <fieldset>
+                  <legend>You send</legend>
+                  <div id="tradeSend"></div>
+                </fieldset>
+                <fieldset>
+                  <legend>You receive</legend>
+                  <div id="tradeReceive"></div>
+                </fieldset>
+              </div>
+              <button id="tradeCompare" type="button">Compare lineups</button>
+              <span id="tradeStatus" role="status"></span>
+              <div id="tradeResult" class="tradeColumns"></div>
+            </details>
+            <details>
+              <summary>How trades are scored</summary>
+              <p>
+                Season FP per game, current availability and eligible starting slots are held
+                constant from tomorrow ET. IR players stay off the active roster. Position
+                comparisons group players by primary position. Flags include injuries and unknown
+                statuses. Flexibility counts players eligible at multiple standard positions.
+              </p>
+              <p>
+                Discovery checks eligible one-for-one swaps and a shortlist of larger deals. Each
+                team's best mutual gain is ranked by your gain plus the smaller gain. This measures
+                lineup fit. A manager may still decline.
+              </p>
+              <p>
+                Required drops count toward the totals. Optional free agents are shown separately
+                and may be claimed first. Check ESPN for trade deadlines, review time, limits and
+                final eligibility. Halfcourt never sends offers.
+              </p>
+            </details>
+          </div>
+        </section>
         <section id="daily" hidden>
           <div class="matchHead">
             <h2 id="dayTitle">Your lineup</h2>

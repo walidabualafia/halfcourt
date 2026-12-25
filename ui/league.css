@@ -941,3 +941,153 @@ button:hover {
     margin: auto;
   }
 }
+
+#trades {
+  padding: 19px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#tradeDates,
+#tradeCount,
+#tradeStatus,
+#trades dt {
+  color: var(--muted);
+}
+#trades details {
+  border: 0;
+  border-top: 1px solid var(--edge);
+  border-radius: 0;
+  margin: 14px 0 0;
+  padding: 12px 0 0;
+}
+#trades summary {
+  color: var(--fg);
+  font-size: 14px;
+}
+#tradeBuilder > label {
+  display: block;
+  margin: 14px 0 8px;
+}
+#tradePartner {
+  max-width: 100%;
+}
+#tradeScan,
+#tradeCompare {
+  background: var(--wine);
+  color: var(--paper);
+  padding: 9px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 650;
+  margin: 0 8px 4px 0;
+}
+#tradeCompare:disabled {
+  opacity: 0.55;
+}
+.tradeColumns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+#trades fieldset,
+#tradeResult > div {
+  margin: 4px 0 12px;
+  min-width: 0;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+#trades legend {
+  font-weight: 650;
+}
+#trades fieldset > div {
+  max-height: 185px;
+  overflow: auto;
+}
+#trades fieldset label,
+#tradeIdeas button {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  grid-template-columns: auto 1fr auto;
+  padding: 7px 5px;
+  cursor: pointer;
+}
+#trades fieldset label:has(:checked),
+#tradeIdeas button:hover {
+  background: color-mix(in srgb, var(--wine) 7%, var(--paper));
+}
+#trades input {
+  accent-color: var(--wine);
+}
+#trades fieldset label:has(:disabled) {
+  color: var(--muted);
+  cursor: default;
+}
+#tradeIdeas button {
+  grid-template-columns: minmax(0, 1fr) 120px 120px;
+  border-top: 1px solid var(--edge);
+  width: 100%;
+  margin-top: 8px;
+  text-decoration: none;
+  font-weight: 650;
+  padding: 12px 5px;
+}
+#tradeIdeas button span:not(:first-child) {
+  text-align: right;
+}
+#tradeIdeas small {
+  font-weight: 400;
+}
+#tradeResult:not(:empty) {
+  margin-top: 12px;
+}
+#tradeResult > div > strong {
+  font-size: 23px;
+}
+#tradeResult dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px;
+  border-block: 1px solid var(--edge);
+  padding: 10px 0;
+}
+#tradeResult dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#tradeResult b {
+  display: block;
+  margin-top: 8px;
+}
+#tradeResult p {
+  margin: 6px 0 0;
+}
+#trades .loss {
+  color: var(--wine);
+}
+@media (max-width: 600px) {
+  #trades {
+    padding: 12px;
+  }
+  .tradeColumns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  #tradeIdeas button {
+    grid-template-columns: 1fr 1fr;
+  }
+  #tradeIdeas button span:first-child {
+    grid-column: 1/-1;
+  }
+  #tradeIdeas button span:nth-child(2) {
+    text-align: left;
+  }
+  #tradeCount,
+  #tradeStatus {
+    display: block;
+    margin-top: 4px;
+  }
+}

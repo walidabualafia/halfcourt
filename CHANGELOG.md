@@ -4,6 +4,9 @@ Versions follow [semantic versioning](https://semver.org).
 
 ## Unreleased
 
+- Compare two teams before and after a trade over seven or 30 full days. Include required drops, position limits, injured players and optional free-agent replacements.
+- Search the league for trades that improve both starting lineups. Inspect how many starts each incoming player gains or loses and which positions are crowded.
+
 - Estimate daily H2H points win, loss and tie chances across 10,000 simulations. Show final score ranges, final-day scoring needs and the impact of uncertain starters.
 - Compare shortlisted pickups and streaming plans with holding by simulated win chance. Keep points as the default streaming objective.
 - Save the first eligible forecast per matchup and track its accuracy locally as ESPN reports results. Win chances remain experimental.
