@@ -25,3 +25,6 @@ ui/**
 !espn/recommend.js
 !espn/decisions.js
 !ui/advice.js
+!ui/stream.js
+!ui/stream-worker.js
+!ui/stream-panel.js

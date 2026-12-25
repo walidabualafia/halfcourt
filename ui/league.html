@@ -134,6 +134,59 @@
             </p>
           </details>
         </section>
+        <section id="stream" hidden>
+          <div class="matchHead">
+            <h2>Streaming plan</h2>
+            <span id="streamScope"></span>
+          </div>
+          <p id="streamHint"></p>
+          <div class="matchHead" id="streamControls">
+            <label>Add budget<select id="streamBudget"></select></label>
+            <label id="todayControl" hidden>Left today<select id="streamToday"></select></label>
+            <label
+              >Average<select id="streamSpan">
+                <option value="season">Season</option>
+                <option value="injuries">Season + injuries</option>
+              </select></label
+            >
+            <button type="button" id="streamRun">Build plan</button>
+          </div>
+          <p id="streamStatus" role="status"></p>
+          <div id="streamOutput" hidden>
+            <p id="streamSummary"></p>
+            <p id="streamCost"></p>
+            <ol id="streamMoves"></ol>
+            <details>
+              <summary>Daily points vs. holding</summary>
+              <table aria-label="Streaming plan by day in fantasy points">
+                <thead>
+                  <tr>
+                    <th>Day · ET</th>
+                    <th>Hold</th>
+                    <th>Plan</th>
+                    <th>Net</th>
+                  </tr>
+                </thead>
+                <tbody id="streamDays"></tbody>
+              </table>
+            </details>
+          </div>
+          <details>
+            <summary>How this plan works</summary>
+            <p>
+              The search compares sequences of free-agent moves against keeping your roster through
+              the detected matchup end. Use a smaller budget to save adds. Only players who can
+              start on the day of pickup are considered. The search uses a shortlist and may miss a
+              better sequence.
+            </p>
+            <p>
+              Protect anyone you want to keep before planning. A short-term gain can cost you a
+              player beyond this matchup. Current injuries are assumed to continue and missing
+              injury estimates fall back to season rates. Verify future availability, limits and
+              lock times in ESPN. No moves are submitted.
+            </p>
+          </details>
+        </section>
         <section id="daily" hidden>
           <div class="matchHead">
             <h2 id="dayTitle">Your lineup</h2>

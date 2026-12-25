@@ -1,3 +1,4 @@
+import { renderStream } from './stream-panel.js';
 import { blacklistButton, renderAdvice, expireAdvice } from './advice.js';
 import { renderMatchup, afterPickup } from './matchup.js';
 import { compare } from './waivers.js';
@@ -113,6 +114,7 @@ function accept(snapshot) {
   lastUpdate = snapshot.updatedAt;
   populate(snapshot.league);
   expireAdvice(league, snapshot.error);
+  renderStream(league, snapshot.error);
 }
 
 function inspect(choice, advice) {
@@ -146,6 +148,7 @@ async function refresh() {
       renderBoard();
     }
     expireAdvice(league, error);
+    renderStream(league, error);
     show('sync', updatedAt ? 'Synced ' + clock.format(new Date(updatedAt)) : 'Connecting to ESPN…');
     el('warning').hidden = !error;
     if (error) {
@@ -154,6 +157,7 @@ async function refresh() {
     }
   } catch {
     expireAdvice(league, true);
+    renderStream(league, true);
     el('warning').hidden = false;
     show('warning', 'Cannot reach the local sync service. Displayed values may be stale.');
   } finally {

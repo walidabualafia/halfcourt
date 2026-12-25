@@ -35,6 +35,16 @@ In a daily H2H points league, **Today’s moves** compares holding your roster w
 
 **Decision history** shows the latest 30 scenarios. The first forecast for each add/drop pair per Eastern day is saved with the starting lineups that differ. After the games become official, Halfcourt subtracts the points those starters would have scored by holding from the points they would have scored after the swap. For example, if a pickup displaces a starter who scored 24 and scores 30, the gain is 6 even if you dropped a bench player. Confirmed zero-minute appearances count as zero. Missing box scores keep the result pending and missing game IDs prevent grading. These scores evaluate hypothetical choices. Halfcourt never submits transactions or assumes you made a move.
 
+## Plan multiple pickups
+
+In **Streaming plan** on `/league`, choose your **Add budget**, optionally select **Season + injuries** and click **Build plan**. This panel uses the detected matchup end in Eastern time. Protect anyone you need to keep before building. Verify the date, remaining adds and eligibility in ESPN.
+
+- The budget defaults to reported matchup adds left, up to 12. Lower it to save moves. If ESPN omits usage, enter a budget within the reported cap. For daily limits, enter both a total budget and the number left today. Zero today still allows future moves.
+- Each step shows the pickup date, outgoing player or open spot and usable starts. The search can wait, make several moves on the same date and replace an earlier pickup. It skips protected drops, blacklisted and unavailable pickups, known locks and waiver claims. A dropped player never returns in the plan. Later moves assume today's free agents stay available.
+- **Daily points vs. holding** compares optimized starting lineups. The headline gain is for the remaining matchup, with a projected margin when both sides have complete data. The 14- and 30-day totals count from today and hold the final roster after the last move. A dash indicates incomplete data. Longer-term losses are warnings and do not change the matchup objective.
+- This is a bounded search. Each day it considers up to 16 top rates, the best available rate per starting position and up to eight leaders by rate times games remaining. It retains six distinct plans per add count, ranking by projected points if no further moves are made. Only same-day starters are added. A better sequence can be missed. Ties favor fewer moves.
+- The browser runs the search on demand. Cancel anytime. A new snapshot, preference change or expired ranking clears the result. These scenarios stay separate from single-move decision history. No ESPN changes are submitted.
+
 ## Compare a potential pickup
 
 If you already have a working sync, stop the previous server, switch to this checkout, run `make espn` and reload the league page. It reuses the existing local configuration.
