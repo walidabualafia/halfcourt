@@ -1,3 +1,4 @@
+import { createCalibration } from './calibration.js';
 import { createDecisions } from './decisions.js';
 import { DatabaseSync } from 'node:sqlite';
 import { nba, slot, SyncError } from './league.js';
@@ -91,7 +92,8 @@ export function openHistory(file) {
     }
   }
 
-  const decisions = createDecisions(db);
+  const calibration = createCalibration(db);
+  const decisions = createDecisions(db, calibration);
   const savePlayer = db.prepare(
     'INSERT INTO players VALUES (?, ?) ON CONFLICT DO UPDATE SET name = excluded.name',
   );
@@ -119,6 +121,7 @@ export function openHistory(file) {
   let offset = 0;
   return {
     decisions,
+    calibration,
     // Replace forecasts for games starting in the next 36 hours. Once a game is
     // about to start its rows are never touched again. The extra minute covers
     // the time spent waiting for ESPN after `now` was taken.

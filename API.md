@@ -36,6 +36,10 @@ The optional `league.board` includes an Eastern `today`, the planning `dates`, a
 
 When enabled, `league.advice` contains a snapshot `revision`, an `expires` timestamp in milliseconds, protected player IDs, up to three `choices` and the latest 30 `history` entries. A choice's `net`, `fortnight` and `month` are fantasy-point changes versus holding through the matchup end, day 14 and day 30 respectively. Missing longer windows are null. A history entry's `actual` is null until all differing starts are graded. Zero starts means the scenario cannot be graded.
 
+For daily H2H points leagues, `league.simulation` holds a pause `reason` or a forecast through `end`. The latter contains `trials`, `win`, `loss`, `tie`, `mine` and `rival` final scores (mean, low and high at the 10th and 90th percentiles), plus `finalStarts`, `target` (median remaining final-day points to tie), `pooled` and `swings`. Each swing's `plays` and `sits` are your win chances conditional on that starter's status. Each simulated advice choice adds `win`. Probabilities use a 0–1 scale. Ignore odds after advice expires or sync fails.
+
+The streaming worker reuses centered prior fantasy-point samples in each board player's optional `errors` and the board's fallback `poolErrors`. Individual trials stay out of the response. `league.calibration` contains `pending` and `graded` counts, a nullable `brier` score and nonempty `bins` with lower percentage boundary, count `n`, mean `expected` probability and `observed` win rate. See [Win probability](ESPN.md#win-probability).
+
 ## Local player preferences
 
 `PUT /api/protection` accepts up to 1 KiB of JSON with an integer `player`, the latest `revision` and exactly one of two boolean preferences.

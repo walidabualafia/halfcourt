@@ -28,3 +28,6 @@ ui/**
 !ui/stream.js
 !ui/stream-worker.js
 !ui/stream-panel.js
+!espn/calibration.js
+!ui/simulation.js
+!ui/probability.js

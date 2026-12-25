@@ -39,6 +39,14 @@ function display(league, result, options) {
     fp(planned) +
     ' remaining FP' +
     (margin === null ? '' : ' · Projected margin ' + signed(margin) + ' → ' + signed(margin + net));
+  if (Number.isFinite(result.win)) {
+    el('streamStatus').textContent +=
+      ' · Win chance ' +
+      (100 * result.baseline).toFixed(1) +
+      '% → ' +
+      (100 * result.win).toFixed(1) +
+      '%';
+  }
   const cost = el('streamCost');
   const risk = [result.fortnight, result.month].some((n) => Number.isFinite(n) && n < 0);
   const windowPoints = (n) => (Number.isFinite(n) ? signed(n) + ' FP' : '—');
@@ -159,7 +167,10 @@ export function renderStream(league, stale) {
     if (budget.value === '0')
       el('streamStatus').textContent = 'Hold your roster and save your adds.';
   }
-  budget.onchange = today.onchange = span.onchange = validate;
+  const objective = el('streamObjective');
+  objective.options[1].disabled = !league.simulation?.trials;
+  if (objective.options[1].disabled) objective.value = 'points';
+  budget.onchange = today.onchange = span.onchange = objective.onchange = validate;
   validate();
   timer = setTimeout(() => renderStream(league, true), Math.max(0, a.expires - Date.now()));
   run.onclick = () => {
@@ -176,6 +187,7 @@ export function renderStream(league, stale) {
       budget: Number(budget.value),
       today: Number(today.value),
       span: span.value,
+      objective: objective.value,
       now: Date.now(),
     };
     const failed = () => clearPlan('Unable to build a plan. Reload and try again.');
@@ -195,7 +207,18 @@ export function renderStream(league, stale) {
         clearPlan();
         display(league, data, options);
       };
-      task.postMessage({ league: { board: b, scoring: league.scoring }, options });
+      const { scoring, teams, teamId, matchups, simulation } = league;
+      task.postMessage({
+        league: {
+          board: b,
+          scoring,
+          teams: teams.map(({ id, name }) => ({ id, name })),
+          teamId,
+          matchups,
+          simulation,
+        },
+        options,
+      });
     } catch {
       failed();
     }

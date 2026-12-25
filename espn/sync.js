@@ -1,3 +1,4 @@
+import { attachVariation } from './calibration.js';
 import { buildBoard, poolFilter, statLines } from './board.js';
 import { absenceModel, injuryLines } from './absences.js';
 import { unavailable } from '../ui/waivers.js';
@@ -113,8 +114,14 @@ async function readGameLogs(cfg, request, ids) {
 export function createInjuryModel() {
   const hour = 3600000;
   let model = null,
-    builtAt = 0;
+    builtAt = 0,
+    scope;
   return async function get(cfg, request, ids, now) {
+    const key = cfg.leagueId + ':' + cfg.season;
+    if (scope !== key) {
+      model = null;
+      scope = key;
+    }
     const age = now.getTime() - builtAt;
     if (model && age < 6 * hour) return model;
     try {
@@ -169,6 +176,7 @@ async function updateHistory(history, data, cfg, request, now) {
     return;
   }
   try {
+    history.calibration.settle(data.raw, cfg);
     history.record(data, now);
     const rows = history.pending(cfg, now);
     if (rows.length) {
@@ -226,6 +234,7 @@ export async function fetchDashboard(
       const people = currentPlayers(raw, pool, cfg.season);
       const model = await injuryModel(cfg, request, [...people.keys()], now);
       if (model) injuries = injuryLines(model, people);
+      if (league.board) attachVariation(league.board, model, league.scoringPeriod);
       if (league.board)
         for (const p of [
           ...league.board.roster,
