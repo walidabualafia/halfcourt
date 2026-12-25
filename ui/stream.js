@@ -1,3 +1,4 @@
+import { createSimulation } from './simulation.js';
 import { compare, planTeam, unavailable } from './waivers.js';
 
 // One lane per acquisition count keeps the option of waiting alive. Bound the
@@ -71,7 +72,8 @@ function prune(lane) {
   return kept;
 }
 
-function replay(b, state, base, options) {
+function replay(b, state, base, options, simulation) {
+  const lineups = [];
   const roster = [...b.roster];
   const moves = state.moves.map(({ day, add, drop }) => ({
     date: b.dates[day],
@@ -106,6 +108,7 @@ function replay(b, state, base, options) {
     if (changed) plan = planTeam(b, roster, options);
     const day = plan.days[i],
       hold = base.days[i];
+    if (simulation?.evaluate) lineups.push(day);
     const streaming = [];
     for (const p of day.starters) {
       if (!active.has(p.id)) continue;
@@ -142,6 +145,10 @@ function replay(b, state, base, options) {
   return {
     moves,
     days,
+    ...(simulation?.evaluate && {
+      win: simulation.evaluate(lineups),
+      baseline: simulation.report.win,
+    }),
     net,
     holding: base.points,
     planned: round(points),
@@ -151,7 +158,10 @@ function replay(b, state, base, options) {
   };
 }
 
-export function streamPlan(league, { budget, today = 0, span = 'season', now = Date.now() } = {}) {
+export function streamPlan(
+  league,
+  { budget, today = 0, span = 'season', now = Date.now(), objective = 'points' } = {},
+) {
   const b = league.board;
   const pause = (reason) => ({ reason, moves: [], days: [] });
   if (league.scoring !== 'H2H_POINTS' || !b || b.weeklyLock || league.poolError || !b.end)
@@ -236,7 +246,27 @@ export function streamPlan(league, { budget, today = 0, span = 'season', now = D
       }
     }
   }
-  const result = replay(b, best, base, options);
+  const simulation = league.simulation?.trials ? createSimulation(league, now, span) : null;
+  if (objective === 'win') {
+    if (!simulation?.evaluate)
+      return pause('Win chances unavailable. Choose points to build a plan.');
+    // Test the surviving sequences with paired draws. Always include holding.
+    let selected = replay(b, lanes[0][0], base, options, simulation);
+    for (const state of lanes.slice(1).flat()) {
+      const trial = replay(b, state, base, options, simulation);
+      if (
+        trial.win > selected.win ||
+        (trial.win === selected.win &&
+          trial.moves.length === selected.moves.length &&
+          trial.net > selected.net)
+      )
+        selected = trial;
+    }
+    if (!selected.moves.length)
+      selected.reason = 'Hold. No shortlisted plan improves your simulated win chance.';
+    return selected;
+  }
+  const result = replay(b, best, base, options, simulation);
   if (result.net > 0) return result;
   const hold = best.moves.length ? replay(b, lanes[0][0], base, options) : result;
   return { ...hold, reason: 'Hold. No plan found beats your current lineup.' };

@@ -5,10 +5,14 @@ const options = { span: 'season', key: 'fp', status: 'FREEAGENT' };
 
 // Freeze the *difference* between two optimized lineups. This also captures
 // displaced bench starts, not just the box scores of the two named players.
-function changes(b, keep, row, first, last, now) {
+function changes(b, keep, row, first, last, now, simulation) {
   const roster = b.roster.filter((p) => p.id !== row.drop);
   roster.push(row.player);
   const swap = planTeam(b, roster, { ...options, last, now });
+  if (simulation?.evaluate) {
+    // A future pickup cannot alter today's locked lineup.
+    row.win = simulation.evaluate([...keep.days.slice(0, first), ...swap.days.slice(first)]);
+  }
   const legs = [];
   for (let i = first; i <= last; i++) {
     const before = keep.days[i].starters;
@@ -28,7 +32,7 @@ function changes(b, keep, row, first, last, now) {
   return legs;
 }
 
-export function recommend(league, now) {
+export function recommend(league, now, simulation) {
   const b = league.board;
   const pause = (reason) => ({ reason, choices: [], evaluated: 0 });
   if (league.scoring !== 'H2H_POINTS')
@@ -112,9 +116,14 @@ export function recommend(league, now) {
   const choices = [];
   for (const row of ranked) {
     if (choices.some((c) => c.add === row.add)) continue;
+    const legs = changes(b, keep, row, first, last, now, simulation);
     const { player, ...choice } = row;
-    choices.push({ ...choice, legs: changes(b, keep, row, first, last, now) });
-    if (choices.length === 3) break;
+    choices.push({ ...choice, legs });
+    if (choices.length === (simulation?.evaluate ? 12 : 3)) break;
+  }
+  if (simulation?.evaluate) {
+    choices.sort((a, b) => Number(a.risk) - Number(b.risk) || b.win - a.win || b.net - a.net);
+    choices.splice(3);
   }
   const reason = !evaluated
     ? 'No eligible free-agent swaps for these dates. Check your blacklist, protections and locks.'
@@ -122,7 +131,9 @@ export function recommend(league, now) {
       ? 'Hold. No eligible swap improves the current matchup.'
       : choices[0].risk
         ? 'Hold for now. Every positive swap loses points over a longer window.'
-        : null;
+        : simulation?.evaluate && choices[0].win <= simulation.report.win
+          ? 'Hold for now. No lower-risk pickup on the shortlist improves your simulated win chance.'
+          : null;
   return {
     first: b.dates[first],
     end: b.end.date,

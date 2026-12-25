@@ -17,6 +17,8 @@ const assets = new Map([
 const leaguePages = new Map([
   ['/league', ['league.html', 'text/html']],
   ['/waivers.js', ['waivers.js', 'text/javascript']],
+  ['/simulation.js', ['simulation.js', 'text/javascript']],
+  ['/probability.js', ['probability.js', 'text/javascript']],
   ['/stream.js', ['stream.js', 'text/javascript']],
   ['/stream-worker.js', ['stream-worker.js', 'text/javascript']],
   ['/stream-panel.js', ['stream-panel.js', 'text/javascript']],

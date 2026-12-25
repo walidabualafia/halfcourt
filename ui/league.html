@@ -50,6 +50,51 @@
           <p id="scoreNote"></p>
           <div id="daystrip" aria-label="Choose a lineup date"></div>
         </section>
+        <section id="probability" hidden>
+          <div class="matchHead">
+            <h2>Win probability</h2>
+            <span class="kicker">Experimental</span>
+          </div>
+          <p id="oddsNote"></p>
+          <div id="oddsBody" hidden>
+            <div class="oddsSides">
+              <div>You <strong id="ourOdds"></strong><span id="mineRange"></span></div>
+              <span id="tieOdds"></span>
+              <div>Opponent <strong id="theirOdds"></strong><span id="rivalRange"></span></div>
+            </div>
+            <svg
+              id="oddsBar"
+              viewBox="0 0 100 1"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            ></svg>
+            <p>
+              Projected final scores show the mean and the middle 80% of outcomes if both teams
+              hold.
+            </p>
+            <p id="lastTarget"></p>
+            <div id="swingList"></div>
+            <details>
+              <summary>Model assumptions</summary>
+              <p>
+                Each planned start samples variation from the player’s last 30 prior appearances
+                around their season rate. Player games are independent. A missed start scores zero.
+                No late substitutions or future transactions are assumed.
+              </p>
+              <p>
+                For the next game only, questionable and day-to-day players have a 50% chance to
+                play, doubtful 25% and probable 75%. These are assumptions. Out players remain out.
+                Even 100% only describes the simulated outcomes. Small differences in win chance may
+                be simulation noise. Changes marked pp are percentage points.
+              </p>
+              <p id="poolCount"></p>
+            </details>
+          </div>
+          <details id="calibration" hidden>
+            <summary id="calibrationTitle">Forecast accuracy</summary>
+            <div id="calibrationBody"></div>
+          </details>
+        </section>
         <section id="advice" hidden>
           <div class="matchHead">
             <h2>Today’s moves</h2>
@@ -125,7 +170,9 @@
               Choose a pickup name to inspect the swap. The board compares unique free agents
               through the detected matchup end using season averages. It prefers an open spot and
               skips unavailable drops, protected players and known locks. Waiver claims remain in
-              the manual planner.
+              the manual planner. When odds are available, the planner ranks up to 12 distinct
+              positive pickups by simulated win chance within each risk group. Longer-term losses
+              still rank last.
             </p>
             <p>
               14 and 30 days show the total change if you hold the swap, counting from today. They
@@ -147,6 +194,12 @@
               >Average<select id="streamSpan">
                 <option value="season">Season</option>
                 <option value="injuries">Season + injuries</option>
+              </select></label
+            >
+            <label
+              >Optimize for<select id="streamObjective">
+                <option value="points">Fantasy points</option>
+                <option value="win">Win chance</option>
               </select></label
             >
             <button type="button" id="streamRun">Build plan</button>
@@ -177,7 +230,8 @@
               The search compares sequences of free-agent moves against keeping your roster through
               the detected matchup end. Use a smaller budget to save adds. Only players who can
               start on the day of pickup are considered. The search uses a shortlist and may miss a
-              better sequence.
+              better sequence. Win chance compares the shortlisted plans with holding over 10,000
+              trials. A higher chance of winning can come with fewer projected points.
             </p>
             <p>
               Protect anyone you want to keep before planning. A short-term gain can cost you a

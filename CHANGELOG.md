@@ -4,6 +4,10 @@ Versions follow [semantic versioning](https://semver.org).
 
 ## Unreleased
 
+- Estimate daily H2H points win, loss and tie chances across 10,000 simulations. Show final score ranges, final-day scoring needs and the impact of uncertain starters.
+- Compare shortlisted pickups and streaming plans with holding by simulated win chance. Keep points as the default streaming objective.
+- Save the first eligible forecast per matchup and track its accuracy locally as ESPN reports results. Win chances remain experimental.
+
 - Build a streaming plan for the remaining matchup with a user-selected add budget, per-day starting slots, projected margins and longer-term costs.
 - Respect daily and matchup limits, eligible players, protections and blacklists throughout each proposed sequence.
 

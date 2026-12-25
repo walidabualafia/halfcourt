@@ -176,7 +176,10 @@ export function renderAdvice(league, update, inspect) {
   el('pickTable').hidden = !report.choices.length;
   el('adviceBasis').textContent = report.evaluated
     ? report.evaluated.toLocaleString() +
-      ' eligible comparisons · Season averages · All values in FP'
+      ' eligible comparisons · Season averages · Gains in FP' +
+      (report.choices[0]?.win != null
+        ? ' · Win chance vs. ' + (league.simulation.win * 100).toFixed(1) + '% holding'
+        : '')
     : '';
   for (const choice of report.choices) {
     const row = list.insertRow();
@@ -185,6 +188,15 @@ export function renderAdvice(league, update, inspect) {
     action.setAttribute('aria-label', 'Inspect ' + choice.name + ' in waiver planner');
     action.onclick = () => inspect(choice, report);
     put(pick, 'small', choice.dropName ? 'Drop ' + choice.dropName : 'Use open spot');
+    if (Number.isFinite(choice.win)) {
+      const change = 100 * (choice.win - league.simulation.win);
+      put(
+        pick,
+        'small',
+        (choice.win * 100).toFixed(1) + '% win · ' + delta(change) + ' pp',
+        change < 0 ? 'loss' : 'gain',
+      );
+    }
     if (choice.risk) put(pick, 'small', 'Long-term loss', 'loss');
     if (!['ACTIVE', 'HEALTHY', 'NORMAL'].includes(choice.injury))
       put(pick, 'small', choice.injury.replaceAll('_', ' '), 'loss');
@@ -214,9 +226,11 @@ export function expireAdvice(league, stale) {
     league.board && league.board.today !== [parts.year, parts.month, parts.day].join('-');
   if (stale || changedDay || Date.now() >= a.expires) {
     el('pickTable').hidden = true;
+    el('adviceBasis').hidden = true;
     el('adviceNote').textContent =
       'Rankings paused until the next successful sync. Check current locks in ESPN.';
   } else {
+    el('adviceBasis').hidden = false;
     el('pickTable').hidden = !a.choices.length;
     el('adviceNote').textContent =
       a.reason ?? 'Choose one move. Each alternative is compared with holding your roster.';

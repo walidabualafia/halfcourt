@@ -214,6 +214,8 @@ test('league API is opt-in, read-only and only serves same-origin localhost clie
       '/waivers.js',
       '/matchup.js',
       '/advice.js',
+      '/simulation.js',
+      '/probability.js',
       '/stream.js',
       '/stream-worker.js',
       '/stream-panel.js',

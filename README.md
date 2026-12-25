@@ -32,6 +32,7 @@ A better player doesn't help if they play on nights when your lineup is already 
 ## What it does
 
 - **Plans the current matchup.** Compare remaining starts and projected points with your opponent, see today's suggested lineup and check whether a pickup can close the gap.
+- **Estimates your chance of winning.** Run 10,000 simulations of a daily H2H points matchup, see which injuries matter most and compare plans by win chance. [These odds are experimental](ESPN.md#win-probability).
 - **Plans a sequence of pickups.** Choose how many acquisitions to spend and see dated adds, drops, usable starts and projected points versus holding your roster.
 - **Ranks today's moves.** Protect your core, blacklist unwanted pickups, see up to three free-agent swaps for your H2H points matchup and check what each costs over 14 and 30 days. Decision history grades the saved lineups against holding.
 - **Counts usable starts.** Solves the daily lineup across every eligible position, so a crowded Wednesday counts for what it's worth.
@@ -115,7 +116,8 @@ Halfcourt runs around the clock on an NVIDIA Jetson at home. Version tags build 
 - [x] Minutes gained from injured teammates
 - [x] Daily pickup rankings, protected players and decision history
 - [x] Multi-move planning within weekly add limits
-- [ ] Matchup simulation with calibrated win probabilities
+- [x] Experimental matchup simulation and forecast accuracy tracking
+- [ ] Validate and recalibrate win probabilities against completed matchups
 - [ ] Trade analysis
 
 See the [changelog](CHANGELOG.md) for what has shipped.

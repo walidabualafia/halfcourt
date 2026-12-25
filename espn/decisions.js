@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
+import { createSimulation } from '../ui/simulation.js';
 import { recommend } from './recommend.js';
 
 // Additive tables keep earlier forecast stores usable, including on rollback.
-export function createDecisions(db) {
+export function createDecisions(db, calibration) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS protected_players (
       league INTEGER, season INTEGER, team INTEGER, player INTEGER,
@@ -61,7 +62,10 @@ export function createDecisions(db) {
       for (const p of b.roster) p.protected = ids.includes(p.id);
       for (const p of b.candidates) p.blacklisted = hidden.has(p.id);
     }
-    const report = recommend(league, now);
+    const simulation = createSimulation(league, now);
+    league.simulation = simulation.report;
+    league.calibration = calibration.record(scope, league, simulation.report, now);
+    const report = recommend(league, now, simulation);
     // A day can contain different suggestions after an injury or new lock.
     // Keep the first forecast of each pair, never rewrite it with later news.
     for (const c of report.choices) {
@@ -82,7 +86,7 @@ export function createDecisions(db) {
     }
     const expires = Math.min(
       scopes.get(league).synced + maxAge,
-      ...[...(b?.roster ?? []), ...(b?.candidates ?? [])]
+      ...[...(b?.roster ?? []), ...(b?.opponent?.roster ?? []), ...(b?.candidates ?? [])]
         .map((p) => p.tip)
         .concat(b?.firstTip)
         .filter((t) => t > now),
@@ -109,6 +113,7 @@ export function createDecisions(db) {
         for (const p of league.board.roster) p.protected = true;
         for (const p of league.board.candidates) p.blacklisted = true;
       }
+      delete league.simulation;
       league.advice = {
         reason: 'Local decision storage unavailable. Suggestions paused.',
         choices: [],
