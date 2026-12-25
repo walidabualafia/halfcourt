@@ -58,6 +58,17 @@ In **Streaming plan** on `/league`, choose your **Add budget**, optionally selec
 - This is a bounded search. Each day it considers up to 16 top rates, the best available rate per starting position and up to eight leaders by rate times games remaining. It retains six distinct plans per add count, ranking by projected points if no further moves are made. Only same-day starters are added. A better sequence can be missed. Ties favor fewer moves.
 - The browser runs the search on demand. Cancel anytime. A new snapshot, preference change or expired ranking clears the result. These scenarios stay separate from single-move decision history. No ESPN changes are submitted.
 
+## Trade analyzer
+
+On `/league`, open **Trade analyzer** below **Streaming plan** in a daily H2H points league. Choose **Find trades** to scan the other teams or **Build a trade** to try a specific offer. Pick a partner, check the players and select **Compare lineups**. Try 1-for-1, 2-for-1, 2-for-2 and 3-for-2 in either direction. Selecting a search result loads that offer in the builder.
+
+- Projections start tomorrow ET and use the next 30 full days when the schedule covers them. Otherwise the panel uses seven full days or pauses if those dates are missing. The seven-day change uses the same trade and required drop as the longer comparison.
+- The optimizer assigns the best legal starters each day before and after the trade. The two columns show changes against each team's own roster. A player moving from zero starts to six can be worth more than a higher-scoring player stuck on the bench. Position summaries group available players by primary position. Flexible players qualify for multiple standard positions. Flags include uncertain or unknown statuses.
+- Season rates, current availability and eligible positions stay fixed. Players marked unavailable contribute zero. Manual analysis can include unavailable players. Discovery skips them. IR players stay off both active rosters. Protected players, blacklisted IDs and players with a reported roster lock are excluded from deals and drops.
+- When an incoming package needs an extra spot, Halfcourt checks eligible drops from the remaining roster and counts the one that leaves the highest projected total within capacity and known position limits. A newly opened spot gets a separate optional pickup estimate when a legal free agent improves the lineup. Discoveries must benefit both teams before that optional move.
+- The scan tries every eligible one-for-one exchange. It combines the 12 highest-ranked singles into pairs, then tries adding either of two low-contribution players to the four leading singles and four leading pairs on each side. It shows up to one offer per partner, ranked by your projected gain plus the smaller of the two gains. Larger packages can be missed. A positive result measures lineup fit. The manager may still decline.
+- The browser performs the search locally. A new sync, expired data or changes to preferences clear results. Incomplete or locked teams are skipped. Check review periods, deadlines, player status and transaction limits in ESPN. No offers are sent and no trade selections are saved.
+
 ## Compare a potential pickup
 
 If you already have a working sync, stop the previous server, switch to this checkout, run `make espn` and reload the league page. It reuses the existing local configuration.

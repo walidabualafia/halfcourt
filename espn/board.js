@@ -118,7 +118,8 @@ function calendar(schedule, now, raw, league) {
   const end = matchupEnd(raw, league, games, today);
   const tonight = games.filter((g) => dateKey(g.date) === today);
   const includeToday = Boolean(end || tonight.length);
-  const last = Math.max(end ? 29 : 7, end ? (Date.parse(end.date) - Date.parse(today)) / dayMS : 0);
+  // Trade comparisons need 30 full days beginning tomorrow.
+  const last = Math.max(end ? 30 : 7, end ? (Date.parse(end.date) - Date.parse(today)) / dayMS : 0);
   const dates = Array.from({ length: last + 1 }, (_, i) => shift(today, i));
   if (!includeToday) dates.shift();
   const playing = dates.map(() => new Set());
@@ -198,6 +199,7 @@ export function buildBoard(raw, league, pool, schedule, now) {
         const p = e.playerPoolEntry?.player ?? e.player;
         return {
           ...profile(p),
+          id: p.id ?? e.playerId,
           current: e.lineupSlotId,
           lineupLocked: e.playerPoolEntry?.lineupLocked === true,
           rosterLocked: e.playerPoolEntry?.rosterLocked === true,
@@ -253,6 +255,18 @@ export function buildBoard(raw, league, pool, schedule, now) {
     dates,
     today,
     firstTip,
+    capacity: slots.length + (counts[12] ?? 0),
+    tradePartners:
+      league.scoring === 'H2H_POINTS' && !rules.lineupLocktimeType?.includes('WEEK')
+        ? raw.teams
+            .filter((t) => t.id !== team.id)
+            .map((t) => ({
+              id: t.id,
+              locked: t.isTransactionLocked === true,
+              used: usage(t),
+              roster: Array.isArray(t.roster?.entries) ? rosterFor(t) : null,
+            }))
+        : [],
     end,
     lineupLock: asText(rules?.lineupLocktimeType),
     rosterLock: asText(rules?.rosterLocktimeType),

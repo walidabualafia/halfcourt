@@ -1,3 +1,4 @@
+import { renderTrades } from './trade-panel.js';
 import { renderProbability } from './probability.js';
 import { renderStream } from './stream-panel.js';
 import { blacklistButton, renderAdvice, expireAdvice } from './advice.js';
@@ -117,6 +118,7 @@ function accept(snapshot) {
   expireAdvice(league, snapshot.error);
   renderProbability(league, snapshot.error);
   renderStream(league, snapshot.error);
+  renderTrades(league, snapshot.error);
 }
 
 function inspect(choice, advice) {
@@ -152,6 +154,7 @@ async function refresh() {
     expireAdvice(league, error);
     renderProbability(league, error);
     renderStream(league, error);
+    renderTrades(league, error);
     show('sync', updatedAt ? 'Synced ' + clock.format(new Date(updatedAt)) : 'Connecting to ESPN…');
     el('warning').hidden = !error;
     if (error) {
@@ -162,6 +165,7 @@ async function refresh() {
     expireAdvice(league, true);
     renderProbability(league, true);
     renderStream(league, true);
+    renderTrades(league, true);
     el('warning').hidden = false;
     show('warning', 'Cannot reach the local sync service. Displayed values may be stale.');
   } finally {

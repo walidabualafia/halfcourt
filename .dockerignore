@@ -31,3 +31,6 @@ ui/**
 !espn/calibration.js
 !ui/simulation.js
 !ui/probability.js
+!ui/trades.js
+!ui/trade-panel.js
+!ui/trade-worker.js

@@ -107,7 +107,7 @@ test('matchup follows ESPN scoring IDs across a long period, with a labelled fal
   side.pointsByScoringPeriod[60] = 0;
   assert.deepEqual(build().board.end, { date: '2026-12-27', estimated: false });
   assert.equal(build().board.dates[10], build().board.end.date);
-  assert.equal(build().board.dates.length, 30);
+  assert.equal(build().board.dates.length, 31);
   side.pointsByScoringPeriod = { 50: 0 };
   assert.deepEqual(build().board.end, { date: '2026-12-20', estimated: true });
   raw.schedule.push({ matchupPeriodId: 9, home: { pointsByScoringPeriod: { 61: 0 } } });
@@ -243,4 +243,30 @@ test('waiver impact applies only the net change and never crosses matchup bounda
   assert.equal(afterPickup(null, 26, end, end.date, end.date), '');
   assert.equal(afterPickup(-18, 26, end, end.date, '2026-12-21'), '');
   assert.equal(afterPickup(-18, 26, end, '2026-12-19', '2026-12-19'), '');
+});
+
+test('trade partners include other managers beyond this matchup and exclude IR and owner fields', () => {
+  const { raw, build } = fixture();
+  const third = structuredClone(raw.teams[1]);
+  third.id = 3;
+  third.owners = ['private-marker'];
+  third.isTransactionLocked = true;
+  third.roster.entries[0].playerPoolEntry.player.id = 8;
+  const injured = structuredClone(third.roster.entries[0]);
+  injured.lineupSlotId = 13;
+  injured.playerPoolEntry.player.id = 9;
+  third.roster.entries.push(injured);
+  raw.teams.push(third);
+  const b = build().board;
+  assert.equal(b.capacity, 3);
+  assert.deepEqual(
+    b.tradePartners.map((t) => t.id),
+    [2, 3],
+  );
+  assert.equal(b.tradePartners[1].locked, true);
+  assert.deepEqual(
+    b.tradePartners[1].roster.map((p) => p.id),
+    [8],
+  );
+  assert.doesNotMatch(JSON.stringify(b.tradePartners), /private-marker|playerPoolEntry/);
 });
